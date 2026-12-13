@@ -8,9 +8,6 @@
   "actionTitle": {
     "message": "Sort tabs · Super Tab Sorter Next"
   },
-  "tagline": {
-    "message": "A little order for your open tabs."
-  },
   "language": {
     "message": "Language"
   },
@@ -20,35 +17,26 @@
   "sorting": {
     "message": "Sorting"
   },
-  "sortBy": {
-    "message": "Sort by"
-  },
   "sortUrl": {
-    "message": "Website address"
+    "message": "By URL"
   },
   "sortTitle": {
-    "message": "Page title"
+    "message": "By title"
   },
   "sortCustom": {
-    "message": "Custom website order"
-  },
-  "sortHelp": {
-    "message": "URL sorts by domain, then subdomain and path. Custom follows the existing order of website hosts."
+    "message": "Site order"
   },
   "sortPinnedTabs": {
-    "message": "Include pinned tabs"
+    "message": "Sort pinned tabs with the window"
   },
   "dedupeTabs": {
-    "message": "Close duplicate tabs, keeping the newest"
+    "message": "Remove duplicates in one-click and automatic sorting"
   },
   "dedupeHelp": {
-    "message": "Deduplicate by the selected rule within each group or the ungrouped area. Pinned tabs are handled separately when included in sorting."
-  },
-  "customOptions": {
-    "message": "Custom order only"
+    "message": "You can still remove duplicates from the manual menu when this is off."
   },
   "groupFrom": {
-    "message": "Read website order from"
+    "message": "Read from"
   },
   "leftToRight": {
     "message": "Left to right"
@@ -57,13 +45,10 @@
     "message": "Right to left"
   },
   "preserveOrderWithinGroups": {
-    "message": "Keep tab order within the same website"
-  },
-  "autoSorting": {
-    "message": "Automatic sorting"
+    "message": "Keep page order within sites"
   },
   "autoSortEnabled": {
-    "message": "Enable automatic sorting"
+    "message": "Automatic cleanup"
   },
   "interval": {
     "message": "Interval (seconds)"
@@ -102,10 +87,10 @@
     "message": "How to use"
   },
   "usage": {
-    "message": "Click the toolbar icon to sort the last focused window. Right-click the icon and choose Options to return here. Auto-sort uses that same window; it does not sort every window."
+    "message": "Right-click the icon and choose Options to return here. Automatic sorting and one-click cleanup use the last focused window."
   },
   "groupsHelp": {
-    "message": "Native tab groups are preserved and sorted by name. Prefix names with numbers (01 Work, 02 Reading) to control their order. Automatic sorting is off by default."
+    "message": "Turn off a window action in Groups & pins to make it available beside each group or pinned tabs in the manual menu."
   },
   "privacy": {
     "message": "Privacy"
@@ -136,12 +121,6 @@
   },
   "settings": {
     "message": "Open settings"
-  },
-  "dedupeSettings": {
-    "message": "Deduplication settings"
-  },
-  "dedupeMode": {
-    "message": "Deduplication rule"
   },
   "dedupeExact": {
     "message": "Exact URL"
@@ -202,5 +181,275 @@
   },
   "ruleLabel": {
     "message": "Rule"
+  },
+  "duplicates": {
+    "message": "Duplicates"
+  },
+  "groups": {
+    "message": "Groups & pins"
+  },
+  "automation": {
+    "message": "Automation"
+  },
+  "advanced": {
+    "message": "Advanced"
+  },
+  "sortingHelp": {
+    "message": "Set the default order for one-click and automatic sorting."
+  },
+  "sortUrlHelp": {
+    "message": "Sort by domain, then by path and query"
+  },
+  "sortTitleHelp": {
+    "message": "Use the title of each page"
+  },
+  "sortCustomHelp": {
+    "message": "Gather tabs by site in tab strip order"
+  },
+  "methodHint": {
+    "message": "Changing the order in the manual menu affects only your next action."
+  },
+  "menuShortcut": {
+    "message": "Choose what the toolbar icon does ›"
+  },
+  "withinHelp": {
+    "message": "Turn off to sort each site by URL."
+  },
+  "dedupeIntro": {
+    "message": "Choose how to identify duplicates and when to close them."
+  },
+  "dedupeExactHelp": {
+    "message": "Match the entire URL, including the fragment"
+  },
+  "dedupeRegexHelp": {
+    "message": "Compare URLs using the first matching rule"
+  },
+  "newest": {
+    "message": "Keep the newest tab"
+  },
+  "newestHelp": {
+    "message": "Keep the highest tab ID. An older active tab may close."
+  },
+  "batchHint": {
+    "message": "Each window, group and pinned area keeps its own copy. The original URLs stay intact."
+  },
+  "scopeHelp": {
+    "message": "Turn on to include an action in window cleanup. Leave it off to run it separately in the menu."
+  },
+  "withWindow": {
+    "message": "With window"
+  },
+  "grouped": {
+    "message": "Grouped tabs"
+  },
+  "pinned": {
+    "message": "Pinned tabs"
+  },
+  "loose": {
+    "message": "Ungrouped"
+  },
+  "sortGroupedTabs": {
+    "message": "Sort grouped tabs with the window"
+  },
+  "dedupeGroupedTabs": {
+    "message": "Deduplicate grouped tabs with the window"
+  },
+  "dedupePinnedTabs": {
+    "message": "Deduplicate pinned tabs with the window"
+  },
+  "sortGroupsByName": {
+    "message": "Sort groups by name"
+  },
+  "groupSortHelp": {
+    "message": "Applies when grouped tabs are sorted with the window."
+  },
+  "allIncluded": {
+    "message": "All actions are included. Only the window row appears in the menu."
+  },
+  "independent": {
+    "message": "Separate actions appear next to the group or pinned tabs in the manual menu."
+  },
+  "autoHelp": {
+    "message": "Only the last focused window is organized."
+  },
+  "autoBoth": {
+    "message": "Sort and remove duplicates according to your rules."
+  },
+  "autoSortOnly": {
+    "message": "Sort without closing any tabs."
+  },
+  "createHelp": {
+    "message": "Also runs when a tab’s URL changes."
+  },
+  "toolbarHelp": {
+    "message": "Choose what happens when you click the toolbar icon."
+  },
+  "toolbarAction": {
+    "message": "Toolbar action"
+  },
+  "firstClick": {
+    "message": "The first click after installation or an update opens settings."
+  },
+  "directAction": {
+    "message": "Use saved settings"
+  },
+  "manualAction": {
+    "message": "Open manual menu"
+  },
+  "toolbarHint": {
+    "message": "One-click sorting uses your duplicate settings. The manual menu offers Sort, Dedup and Both."
+  },
+  "restore": {
+    "message": "Restore defaults"
+  },
+  "restoreHelp": {
+    "message": "Review the changes before saving."
+  },
+  "cancel": {
+    "message": "Discard changes"
+  },
+  "dirty": {
+    "message": "Unsaved changes"
+  },
+  "synced": {
+    "message": "Settings up to date"
+  },
+  "preview": {
+    "message": "Live preview"
+  },
+  "togglePreview": {
+    "message": "Toggle preview"
+  },
+  "sampleOnly": {
+    "message": "Sample tabs only"
+  },
+  "before": {
+    "message": "Before"
+  },
+  "after": {
+    "message": "After"
+  },
+  "nTabs": {
+    "message": "{0} tabs"
+  },
+  "sortOnce": {
+    "message": "Sort method for this action"
+  },
+  "pages": {
+    "message": "Tabs"
+  },
+  "dupes": {
+    "message": "Dupes"
+  },
+  "pageCount": {
+    "message": "Tabs in this scope"
+  },
+  "duplicateCount": {
+    "message": "Duplicate tabs that can be closed"
+  },
+  "sort": {
+    "message": "Sort"
+  },
+  "dedupe": {
+    "message": "Dedup"
+  },
+  "both": {
+    "message": "Both"
+  },
+  "sortOnly": {
+    "message": "Sort without closing tabs"
+  },
+  "dedupeOnly": {
+    "message": "Remove duplicates without reordering"
+  },
+  "bothAction": {
+    "message": "Sort and remove duplicates"
+  },
+  "window": {
+    "message": "This window"
+  },
+  "activeGroup": {
+    "message": "Active"
+  },
+  "activeTab": {
+    "message": "Active"
+  },
+  "unnamedGroup": {
+    "message": "Untitled group"
+  },
+  "managed": {
+    "message": "Automatic cleanup is on"
+  },
+  "completed": {
+    "message": "Completed manually"
+  },
+  "useDedupe": {
+    "message": "Automatic sorting is on. Use Dedup to remove duplicates."
+  },
+  "emptyRange": {
+    "message": "No tabs in this scope"
+  },
+  "showDuplicates": {
+    "message": "Preview duplicates ({0})"
+  },
+  "scopeCounts": {
+    "message": "Sort {0} · Check {1} for duplicates"
+  },
+  "willClose": {
+    "message": "Tabs to close: {0}. Keep the newest copy."
+  },
+  "keep": {
+    "message": "Keep"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "sorted": {
+    "message": "Sorted"
+  },
+  "closedCount": {
+    "message": "Duplicates closed: {0}"
+  },
+  "tabsChanged": {
+    "message": "Tabs or rules changed. Review the refreshed list and try again."
+  },
+  "reading": {
+    "message": "Reading"
+  },
+  "development": {
+    "message": "Development"
+  },
+  "media": {
+    "message": "Media"
+  },
+  "mail": {
+    "message": "Inbox"
+  },
+  "calendar": {
+    "message": "Calendar"
+  },
+  "paper": {
+    "message": "Attention Is All You Need"
+  },
+  "notes": {
+    "message": "Notion · Notes"
+  },
+  "mdn": {
+    "message": "MDN · Tabs API"
+  },
+  "github": {
+    "message": "GitHub · PR #42"
+  },
+  "figma": {
+    "message": "Figma · Extension"
+  },
+  "home": {
+    "message": "Bilibili home"
+  },
+  "feed": {
+    "message": "Bilibili home · Feed"
+  },
+  "docs": {
+    "message": "Weekly notes"
   }
 }

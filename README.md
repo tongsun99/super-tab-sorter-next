@@ -6,7 +6,7 @@
 
 ## 中文
 
-一个简洁的 Chrome 标签页排序扩展，支持中英文界面。
+整理当前 Chrome 窗口，支持中英文界面和深浅两种外观。
 
 - 按网址、标题或自定义网站顺序排序，保留 Chrome 标签组。
 - 可选整理固定标签页、重复网址去重（按标签 ID 保留最新页面）。
@@ -15,9 +15,19 @@
 
 **安装：** 推荐[从 Chrome 应用商店安装](https://chromewebstore.google.com/detail/super-tab-sorter-next/nelgdhihpijihhodjhmjcpmjancbmijm)。如需从源码安装，打开 `chrome://extensions`，开启开发者模式，点击“加载已解压的扩展程序”，选择 `src` 目录。点击工具栏图标整理最近聚焦的窗口；右键图标 → 选项，修改配置。首次点击或更新后会打开设置页。
 
+### 1.0.0 手动菜单
+
+在「高级设置」→「点击工具栏图标」中选择「打开手动菜单」，点击右下角的勾保存。默认仍为直接按已保存设置整理。
+
+- 「排序」保留所有页面。「去重」仅关闭较早打开的副本，保留其余页面的原顺序。「都做」同时执行两项操作。
+- 在「标签组与固定页」中分别设置哪些操作随窗口执行。关闭某项后，就能在菜单中对单个标签组或固定页单独执行该项。标签组按名称排列可独立关闭。
+- 点击重复数量可查看将关闭和保留的页面。每个区域独立保留标签 ID 最大的页面，包括当前页较旧时。仅在实际网址相同或命中已保存的去重规则时关闭副本。
+- 灰勾表示自动整理负责该项。绿勾表示菜单中手动操作已成功。临时排序方式只作用于本次操作。
+- 设置页的实时预览仅使用本地示例，保存设置不会立即整理真实页面。
+
 自动排序默认关闭。间隔为 1～3600 秒；60 秒及以上向上取整到整分钟，后台休眠可能造成延迟。去重按标签组／未分组区域分别处理，固定标签页单独处理。
 
-**正则去重：** 勾选“关闭重复标签页”，将“去重规则”切换为“正则表达式”。点击“添加 B 站首页示例”，保存后即可将 `https://www.bilibili.com/` 与 `https://www.bilibili.com/?spm_id_from=333.1007.0.0` 视为重复。视频页和其他参数不受这条示例规则影响。
+**正则去重：** 在「去重规则」中选择「正则表达式」。如需一键或自动整理时也去重，开启对应开关。点击“添加 B 站首页示例”，保存后即可将 `https://www.bilibili.com/` 与 `https://www.bilibili.com/?spm_id_from=333.1007.0.0` 视为重复。视频页和其他参数不受这条示例规则影响。
 
 每条规则填写 JavaScript 正则正文（不含 `/` 分隔符）、替换内容（支持 `$1`、`$2` 等捕获组）以及可选标志 `gimsu`。按从上到下第一条命中的规则生成比较结果；没有命中或结果为空时使用完整网址。实际标签页网址不变，手动和自动整理使用同一规则。默认仍为精确网址去重。可展开“测试规则”，每行输入一个网址，预览当前未保存规则的命中和重复分组，测试不会关闭标签页。
 
@@ -38,9 +48,19 @@ A simple Chrome tab sorter with English and Chinese settings.
 
 **Install:** Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/super-tab-sorter-next/nelgdhihpijihhodjhmjcpmjancbmijm). To install from source instead, open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select `src`. Click the toolbar icon to sort the last focused window. Right-click → Options to configure. The first click after installation or an update opens settings.
 
+### Manual menu in 1.0.0
+
+Choose **Advanced → Toolbar action → Open manual menu** and save with the check button. The default still runs your saved settings directly.
+
+- **Sort** keeps every tab. **Dedup** closes older copies without reordering the survivors. **Both** runs both operations.
+- **Groups & pins** controls which actions run with the window. Turn an action off here to offer it separately for each group or the pinned area. You can also disable group ordering by name.
+- Click a duplicate count to see the tabs to keep or close. Each scope keeps the highest tab ID even if an older copy is active.
+- A gray check marks automatic actions. A green check confirms a successful manual action. A temporary sort choice applies once.
+- Settings previews use local sample tabs. Saving preferences does not run cleanup.
+
 Auto-sort is off by default. Intervals range from 1–3600 seconds; values of 60 seconds or more round up to whole minutes. Background suspension may delay sorting. Duplicates are handled separately within each group, the ungrouped area, and included pinned tabs.
 
-**Regex deduplication:** Enable duplicate removal and select **Regular expressions**. Add the Bilibili homepage example and save to treat the bare homepage and its `?spm_id_from=…` variant as duplicates. This example leaves video pages and other parameters intact.
+**Regex deduplication:** Choose **Duplicates → Regular expressions**. Enable automatic duplicate removal separately if desired. Add the Bilibili homepage example and save to treat the bare homepage and its `?spm_id_from=…` variant as duplicates. This example leaves video pages and other parameters intact.
 
 Each rule has a JavaScript pattern without `/` delimiters, replacement text supporting capture groups such as `$1`, and optional `gimsu` flags. The first matching rule generates the comparison key; unmatched URLs and empty results use the full URL. Actual tab URLs stay unchanged. Manual and automatic sorting share the same rules; exact URL matching remains the default. **Test rules** previews unsaved rules and duplicate sets for one URL per line without closing any tabs.
 

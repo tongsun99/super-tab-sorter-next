@@ -1,6 +1,24 @@
 # 本次验证 / Validation
 
-2026-10-21 · Super Tab Sorter Next 0.1.0
+## 1.0.0 · 2026-12-14
+
+- `node --test tests/*.test.mjs` 通过 24 项检查，包括 16 种标签组和固定页开关组合、重复副本选择、跨组隔离、休眠页、触发条件与闹钟。模拟连续 1,000 次网址更新，仅触发一轮自动整理，没有重复读取同步存储。
+- `node tests/ui.cjs` 覆盖中英文、320～1280 像素布局、旧设置、首次点击、直接整理、撤销、保存失败重试、实时预览和正则规则编辑。
+- `node tests/extension.cjs` 在无头 Chrome 的一次性配置目录加载实际商店包解压目录。手动菜单文档在扩展标签页打开，便于切换焦点时保持可见。验证了三种操作、自动灰勾与手动绿勾、去重预览、过期预览保护、折叠组、穿插在标签组中的普通页、固定页、其他窗口隔离以及自动正则去重。已生成 1280 × 800 中英文截图。
+- 对照未改动的 psl 1.9.0，逐条核对 9,374 条内置规则的示例主机名，结果一致。另测了通配符、例外、国际化域名和无效输入。
+
+### Performance
+
+`node scripts/benchmark.mjs` runs a local CPU benchmark with synthetic tabs. Measurements on Node 26.7.0 use three warmups and the median of nine timed runs. For comparison, the 0.1.0 URL comparator and original psl build were run against the same input. Both orders were checked for equality. The 1.0.0 run below includes building batches and planning the window sort.
+
+| Tabs | Distinct hosts | 0.1.0 psl calls | 1.0.0 psl calls | 0.1.0 median | 1.0.0 median |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 50 | 1,006 | 50 | 181.44 ms | 0.14 ms |
+| 1,000 | 50 | 15,960 | 50 | 2,361.97 ms | 0.60 ms |
+
+These measurements exclude worker startup, Chrome API calls, tab movement and rendering. An already ordered layout issues zero moves. A changed contiguous run uses one batched move. Independent groups and interleaved loose tabs can require more operations. Browser suspension, the native toolbar frame and third-party suspenders have not been exhaustively tested.
+
+## 0.1.0 · 2026-10-21
 
 ## 商店发布准备复核 / Store preparation recheck · 2026-10-22
 

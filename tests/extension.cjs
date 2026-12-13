@@ -30,8 +30,9 @@ async function until(page, predicate, argument) {
         ...(process.env.STSN_CHROME_PATH ? {executablePath:process.env.STSN_CHROME_PATH}: {})
     });
     const session=await context.browser().newBrowserCDPSession();
-    const {id}=await session.send('Extensions.loadUnpacked',{path:path.resolve(__dirname,'../src')});
+    const {id}=await session.send('Extensions.loadUnpacked',{path:process.env.STSN_EXTENSION_PATH || path.resolve(__dirname,'../src')});
     const page=await context.newPage();
+    page.setDefaultTimeout(7000);
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto(`chrome-extension://${id}/options.html`);
@@ -53,11 +54,11 @@ async function until(page, predicate, argument) {
         await chrome.action.setIcon({path:paths});
     });
     await page.locator('#language').selectOption('zh_CN');
-    await page.getByRole('heading',{name:'排序',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'排序规则',exact:true}).waitFor();
     await page.locator('#save').click();
     await page.getByRole('status').filter({hasText:'设置已保存'}).waitFor();
     await page.reload();
-    await page.getByRole('heading',{name:'排序',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'排序规则',exact:true}).waitFor();
     const output=path.resolve(__dirname,'../test-results');
     fs.mkdirSync(output,{recursive:true});
     await page.setViewportSize({width:1280,height:800});
@@ -65,6 +66,8 @@ async function until(page, predicate, argument) {
     await page.screenshot({path:path.join(output,'store-zh.png'),fullPage:true,clip:{x:0,y:0,width:1280,height:800}});
     await page.locator('#language').selectOption('en');
     await page.getByRole('heading',{name:'Sorting',exact:true}).waitFor();
+    await page.locator('#save').click();
+    await page.getByRole('status').filter({hasText:'Settings saved'}).waitFor();
     await page.evaluate(()=>scrollTo(0,0));
     await page.screenshot({path:path.join(output,'store-en.png'),fullPage:true,clip:{x:0,y:0,width:1280,height:800}});
     const fixture=await page.evaluate(async origin=>{
@@ -89,12 +92,12 @@ async function until(page, predicate, argument) {
     // Group membership survives movement; duplicates in separate groups remain.
     const groupId=await page.evaluate(async f=>{
         const tabs=await chrome.tabs.query({windowId:f.windowId,pinned:false});
-        const groupId=await chrome.tabs.group({tabIds:tabs.map(t=>t.id)});
+        const groupId=await chrome.tabs.group({createProperties:{windowId:f.windowId},tabIds:tabs.map(t=>t.id)});
         await chrome.tabGroups.update(groupId,{title:'01 Work'});
         await chrome.runtime.sendMessage({type:'click_event'});
         return groupId;
     },fixture);
-    await until(page,async ({windowId,groupId})=>(await chrome.tabs.query({windowId,pinned:false})).every(t=>t.groupId===groupId),{windowId:fixture.windowId,groupId});
+    await until(page,async ({windowId,groupId})=>(await chrome.tabs.query({windowId,pinned:false})).filter(t=>t.groupId===groupId).length===3,{windowId:fixture.windowId,groupId});
     // Automatic tab events use the same regex rules as manual sorting.
     const regexFixture=await page.evaluate(async ({origin,windowId})=>{
         await chrome.storage.sync.set({dedupeMode:'regex',dedupeRules:[{
@@ -116,6 +119,120 @@ async function until(page, predicate, argument) {
         return await chrome.tabs.get(f.newest);
     },regexFixture);
     assert.equal(regexResult.url,origin+'/?title=RegexDuplicate&source=tracking');
+    const regexResultIds=await page.evaluate(async f=>(await chrome.tabs.query({windowId:f.windowId})).map(t=>t.id),fixture);
+    // Load the real popup document in an isolated window. A regular extension
+    // page is used so it stays open across focus and tab changes in headless Chrome.
+    const fixture2 = await page.evaluate(async origin => {
+        await chrome.storage.sync.set({
+            newInstall:false,newUpdate:false,toolbarAction:'menu',language:'zh_CN',
+            sortBy:'title',sortGroupedTabs:false,dedupeGroupedTabs:false,
+            sortPinnedTabs:false,dedupePinnedTabs:false,autoSortEnabled:true,
+            autoSortOnTabCreate:false,autoSortOnTabClose:false,dedupeTabs:true,dedupeMode:'exact'
+        });
+        const win = await chrome.windows.create({url:origin+'/?title=Zebra',focused:true});
+        const windowId = win.id;
+        const add = async (title,pinned=false) => (await chrome.tabs.create({
+            windowId,url:origin+'/?title='+title,active:false,pinned
+        })).id;
+        const pins = [await add('PinZ',true),await add('PinZ',true),await add('PinA',true)];
+        const create = async (title,color,names,collapsed) => {
+            const ids=[];
+            for (const name of names) ids.push(await add(name));
+            const groupId=await chrome.tabs.group({createProperties:{windowId},tabIds:ids});
+            await chrome.tabGroups.update(groupId,{title,color,collapsed});
+            return {ids,groupId};
+        };
+        const work=await create('开发','blue',['Zebra','Beta','Delta','Alpha','Beta'],true);
+        const middle=await add('Middle');
+        const read=await create('论文阅读','purple',['Zulu','Alpha','Alpha'],false);
+        const end=await add('Aardvark');
+        return {windowId,pins,work,read,middle,end};
+    },origin);
+    const {windowId,pins,work,read}=fixture2;
+    await until(page,async winId=>(await chrome.tabs.query({windowId:winId})).every(t=>t.status==='complete'),windowId);
+    const [popup]=await Promise.all([
+        context.waitForEvent('page',{timeout:6000}),
+        page.evaluate(windowId=>chrome.tabs.create({url:chrome.runtime.getURL('popup.html'),windowId}),windowId)
+    ]);
+    popup.setDefaultTimeout(5500);
+    popup.on('pageerror',error=>errors.push(error.message));
+    await popup.locator('#menu').waitFor();
+    const menuLine=k=>popup.locator('[data-scope="'+k+'"]');
+    const command=(k,op)=>menuLine(k).locator('[data-action="'+op+'"]');
+    const groupKey=g=>'group-'+g.groupId;
+    const snapshot=()=>page.evaluate(async windowId=>(await chrome.tabs.query({windowId})).map(tab=>({
+        id:tab.id,groupId:tab.groupId,pinned:tab.pinned,title:tab.title
+    })),windowId);
+    const grouped=(tabs,g)=>tabs.filter(t=>t.groupId===g.groupId).map(t=>t.id);
+    const manual=async(k,action)=>{
+        await command(k,action).click();
+        try { await menuLine(k).locator('.manual.'+action).waitFor(); }
+        catch (error) {
+            console.error('Menu status',await popup.locator('#status').innerText(),await snapshot(),errors);
+            throw error;
+        }
+    };
+    assert.equal(await menuLine('window').locator('.automatic').count(),3);
+    assert.equal(await popup.locator('.manual').count(),0);
+    assert.equal(await menuLine('pinned').locator('.run').count(),3);
+    await popup.locator('body').screenshot({path:path.join(output,'popup-zh.png')});
+    const original=await snapshot();
+    await command(groupKey(work),'inspect').click();
+    assert.equal(await menuLine(groupKey(work)).locator('.match').count(),2);
+    assert.deepEqual(await snapshot(),original);
+    await manual(groupKey(work),'both');
+    let now=await snapshot();
+    assert.deepEqual(grouped(now,work),[work.ids[3],work.ids[4],work.ids[2],work.ids[0]]);
+    assert.deepEqual(now.filter(t=>t.groupId!==work.groupId),original.filter(t=>t.groupId!==work.groupId));
+    assert.equal(await page.evaluate(async id=>(await chrome.tabGroups.get(id)).collapsed,work.groupId),true);
+    assert.equal(await menuLine(groupKey(work)).locator('.manual').count(),3);
+    assert.equal(await menuLine(groupKey(work)).locator('.manual').first().evaluate(b=>getComputedStyle(b).color),'rgb(25, 129, 81)');
+    assert.equal(await menuLine('window').locator('.automatic').first().evaluate(b=>getComputedStyle(b).color),'rgb(133, 133, 133)');
+    assert.equal(await menuLine('window').locator('.automatic').count(),3);
+    await popup.locator('body').screenshot({path:path.join(output,'popup-done.png')});
+    await manual(groupKey(read),'dedupe');
+    now=await snapshot();
+    assert.deepEqual(grouped(now,read),[read.ids[0],read.ids[2]]);
+    assert.equal(await menuLine(groupKey(read)).locator('.manual').count(),1);
+    await manual('pinned','sort');
+    now=await snapshot();
+    assert.deepEqual(now.filter(t=>t.pinned).map(t=>t.id),[pins[2],pins[0],pins[1]]);
+    await manual('pinned','dedupe');
+    assert.deepEqual((await snapshot()).filter(t=>t.pinned).map(t=>t.id),[pins[2],pins[1]]);
+    // Reject stale or untrusted duplicate lists, even on a valid scope.
+    const untouched=await snapshot();
+    assert.equal(await page.evaluate(async ({windowId,scope})=>(await chrome.runtime.sendMessage({
+        type:'manual',windowId,scope,action:'dedupe',pairs:[[33,34]]
+    })).message,{windowId,scope:groupKey(read)}),'changed');
+    assert.deepEqual(await snapshot(),untouched);
+    await page.evaluate(()=>chrome.storage.sync.set({autoSortEnabled:false,language:'en'}));
+    await popup.locator('html[lang=en] #method:enabled').waitFor();
+    await popup.locator('body').screenshot({path:path.join(output,'popup-en.png')});
+    await popup.selectOption('#method','url');
+    await manual('window','sort');
+    assert.equal(await popup.locator('#method').inputValue(),'title');
+    assert.equal(await page.evaluate(async ()=>(await chrome.storage.sync.get('sortBy')).sortBy),'title');
+    now=await snapshot();
+    assert.deepEqual(now.filter(t=>t.groupId!==-1),untouched.filter(t=>t.groupId!==-1));
+    assert.deepEqual(now.map(t=>t.groupId),untouched.map(t=>t.groupId));
+    const loose=now.filter(t=>t.groupId===-1&&!t.pinned && t.title!=='Super Tab Sorter Next');
+    assert.deepEqual(loose.map(t=>t.title),['Aardvark','Middle','Zebra']);
+    await popup.close();
+    // Test group ordering and independent processing on the window action.
+    await page.evaluate(async ({windowId,read,work})=>{
+        await chrome.tabGroups.update(work.groupId,{title:'Z'});
+        await chrome.tabGroups.update(read.groupId,{title:'A'});
+        await chrome.storage.sync.set({sortGroupedTabs:true,sortGroupsByName:true,dedupeGroupedTabs:false});
+        await chrome.windows.update(windowId,{focused:true});
+    },fixture2);
+    const sortResult=await page.evaluate(()=>chrome.runtime.sendMessage({type:'click_event'}));
+    assert.equal(sortResult.message,'success');
+    now=await snapshot();
+    assert.equal(now.find(t=>!t.pinned).groupId,read.groupId);
+    assert.deepEqual(grouped(now,read),[read.ids[2],read.ids[0]]);
+    assert.deepEqual(grouped(now,work),[work.ids[3],work.ids[4],work.ids[2],work.ids[0]]);
+    assert.deepEqual(await page.evaluate(async f=>(await chrome.tabs.query({windowId:f.windowId})).map(t=>t.id),fixture),regexResultIds);
+    console.log('Passed native manual menu, independent actions, statuses, preview, stale-closure protection, interleaved groups, pins and other-window isolation.');
     assert.deepEqual(errors,[]);
     console.log('Native extension checks passed: install/manifest, toolbar icon decoding/republication, real sync storage and language reload, title sorting, newest-ID deduplication, pinned exclusion, group preservation, automatic regex deduplication.');
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{

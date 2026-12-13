@@ -1,0 +1,23 @@
+<!-- Super Tab Sorter Next, tongsun99, 2026-12-14. GPL-3.0. -->
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+  <symbol id="sort" viewBox="0 0 24 24"><path d="M5 4v16m-3-3 3 3 3-3M10 5h12M10 9h9m-9 4h6m-6 4h3"/></symbol>
+  <symbol id="dedupe" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2.5"/><path d="M5 16H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1m-4 10h6"/></symbol>
+  <symbol id="both" viewBox="0 0 24 24"><path d="m2 5 2 2 4-4M2 13l2 2 4-4M3 20h2M12 5h10M12 13h10m-10 7h10"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 6.5h.1m3 0h.1"/></symbol>
+  <symbol id="pinned" viewBox="0 0 24 24"><path d="M6 3h12l-2 8 3.5 3v2h-15v-2L8 11ZM12 16v6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="arrows" viewBox="0 0 24 24"><path d="m6 9 6-6 6 6M6 15l6 6 6-6"/></symbol>
+  <symbol id="settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.3"/><path d="m10 2-.7 2.7-2 .9-2.6-.9-2.1 3.5 2.2 2.1v3.4l-2.2 2.1 2.1 3.5 2.6-.9 2 .9L10 22h4l.7-2.7 2-.9 2.6.9 2.1-3.5-2.2-2.1v-3.4l2.2-2.1-2.1-3.5-2.6.9-2-.9L14 2Z"/></symbol>
+  <symbol id="groups" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2.5"/><path d="M2 9h20M9 9v12"/></symbol>
+  <symbol id="auto" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 12 3-4M6 8 4 6"/></symbol>
+  <symbol id="advanced" viewBox="0 0 24 24"><path d="M2 6h5m4 0h11M2 17h11m4 0h5"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+  <symbol id="site" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 12h18"/></symbol>
+  <symbol id="title" viewBox="0 0 24 24"><path d="M4 7V4h16v3m-8-3v16M8 20h8"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M14 6l2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0m-2 4-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0"/></symbol>
+  <symbol id="regex" viewBox="0 0 24 24"><circle cx="5" cy="19" r="1.6"/><path d="M15 2v14M9 6l12 6m-12 0 12-6"/></symbol>
+  <symbol id="panel" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2.5"/><path d="M15 3v18"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="m8 3-6 6 6 6M2 9h13a5.5 5.5 0 0 1 0 11h-4"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.4"/></symbol>
+</svg>

@@ -1,22 +1,19 @@
 // Derived from Super Tab Sorter by Peter White. GPL-3.0.
-// Rewritten by tongsun99, 2026-10-21; existing storage keys retained.
-import { setLanguage, t } from './i18n.js';
-import { BILIBILI_HOME_RULE, compileDedupeRules, normalizeForDedupe } from './dedupe-rules.js';
+// Rewritten by tongsun99, 2026-10-21 and 2026-12-14. Existing storage keys retained.
+import {setLanguage, t} from './i18n.js';
+import {BILIBILI_HOME_RULE, compileDedupeRules, normalizeForDedupe} from './dedupe-rules.js';
+import {defaults, readPreferences} from './preferences.js';
+import {preview} from './preview.js';
+import {field, initIcons} from './ui.js';
 
-const defaults = {
-    sortBy: 'url', groupFrom: 'leftToRight', preserveOrderWithinGroups: true,
-    groupSuspendedTabs: false, tabSuspenderExtensionId: 'noogafoofpebimajpfpamcfhoaifemoa',
-    sortPinnedTabs: false, dedupeTabs: false, autoSortEnabled: false,
-    autoSortIntervalSeconds: 300, autoSortOnTabCreate: true, autoSortOnTabClose: true,
-    language: 'auto', dedupeMode: 'exact', dedupeRules: []
-};
-const form = document.getElementById('settings-form');
-const save = document.getElementById('save');
-const status = document.getElementById('status');
-let saved;
+const form = field('settings-form');
+const save = field('save');
+const status = field('status');
+const sections = document.querySelectorAll('nav [data-section]');
+let section = 'sorting';
+let saved, frame;
 let saving = false;
 let languageRequest = Promise.resolve();
-const field = key => document.getElementById(key);
 const ruleRows = () => [...field('dedupe-rules').children];
 function readRule(row) {
     return {
@@ -51,52 +48,93 @@ function validateRules() {
         catch { pattern.setCustomValidity(t('invalidRule')); }
     });
 }
+
 function values() {
     return Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key,
         key === 'dedupeRules' ? ruleRows().map(readRule) :
         typeof value === 'boolean' ? field(key).checked :
-        typeof value === 'number' ? Number(field(key).value) : field(key).value
+        typeof value === 'number' ? Number(field(key).value) : form.elements.namedItem(key).value
     ]));
 }
-function dependencies() {
-    field('custom-options').disabled = field('sortBy').value !== 'custom';
-    field('auto-options').disabled = !field('autoSortEnabled').checked;
-    field('tabSuspenderExtensionId').disabled = field('groupSuspendedTabs').checked;
-    field('dedupe-options').disabled = !field('dedupeTabs').checked;
-    field('regex-options').hidden = field('dedupeMode').value !== 'regex';
-    field('regex-options').disabled = field('dedupeMode').value !== 'regex';
+
+function showStatus(key, error = false) {
+    status.textContent = key ? t(key) : '';
+    status.dataset.error = String(error);
+}
+
+function updatePreview() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => preview(values(), section));
+}
+
+function navigate(key) {
+    section = key;
+    for (const b of sections) {
+        const active = b.dataset.section === key;
+        b.setAttribute('aria-current', active ? 'page' : 'false');
+        field(b.dataset.section).hidden = !active;
+    }
+    field('title').textContent = t(section);
+    field('sections').scrollTop = 0;
+    updatePreview();
+}
+
+function update(message) {
+    const prefs = values();
+    const dirty = saved && JSON.stringify(prefs) !== JSON.stringify(saved);
+    save.disabled = field('cancel').disabled = saving || !dirty;
+    showStatus(message || (dirty ? 'dirty' : 'synced'));
+    field('custom-options').disabled = field('custom-options').hidden = prefs.sortBy !== 'custom';
+    field('regex-options').disabled = field('regex-options').hidden = prefs.dedupeMode !== 'regex';
+    field('auto-options').disabled = !prefs.autoSortEnabled;
+    field('sortGroupsByName').disabled = !prefs.sortGroupedTabs;
+    field('tabSuspenderExtensionId').disabled = prefs.groupSuspendedTabs;
+    field('auto-state').textContent = t(prefs.dedupeTabs ? 'autoBoth' : 'autoSortOnly');
+    field('scope-hint').textContent = t(
+        prefs.sortGroupedTabs && prefs.dedupeGroupedTabs && prefs.sortPinnedTabs && prefs.dedupePinnedTabs
+            ? 'allIncluded' : 'independent');
+    field('title').textContent = t(section);
     ruleRows().forEach((row, index, rows) => {
         row.querySelector('.rule-number').textContent = index + 1;
         row.querySelector('.move-up').disabled = index === 0;
         row.querySelector('.move-down').disabled = index === rows.length - 1;
     });
+    updatePreview();
 }
-function dirty() {
-    dependencies();
-    save.disabled = saving || !saved || JSON.stringify(values()) === JSON.stringify(saved);
+
+function language(preference) {
+    languageRequest = languageRequest.then(() => setLanguage(preference)).then(() => {
+        update();
+        validateRules();
+    }).catch(() => showStatus('error', true));
+    return languageRequest;
 }
-function showStatus(key, error = false) {
-    status.textContent = key ? t(key) : '';
-    status.dataset.error = String(error);
-}
-async function restore() {
-    const settings = await chrome.storage.sync.get(defaults);
-    // Fall back gracefully if a preference was written by a newer/older build.
-    if (!['auto', 'en', 'zh_CN'].includes(settings.language)) settings.language = 'auto';
-    if (!['exact', 'regex'].includes(settings.dedupeMode)) settings.dedupeMode = 'exact';
+
+async function fill(settings) {
+    field('dedupe-rules').replaceChildren();
     for (const [key, value] of Object.entries(settings)) {
-        if (key === 'dedupeRules') {
-            if (Array.isArray(value)) value.forEach(rule => addRule(rule || {}));
-        } else if (typeof defaults[key] === 'boolean') field(key).checked = value;
-        else field(key).value = value;
+        if (key === 'dedupeRules') value.forEach(rule => addRule(rule || {}));
+        else if (typeof defaults[key] === 'boolean') field(key).checked = value;
+        else form.elements.namedItem(key).value = value;
     }
-    saved = values();
-    await setLanguage(settings.language);
-    validateRules();
-    field('version').textContent = `v${chrome.runtime.getManifest().version}`;
-    dirty();
+    field('test-results').replaceChildren();
+    await language(settings.language);
 }
-function edited() { showStatus(''); field('test-results').replaceChildren(); validateRules(); dirty(); }
+
+async function restore() {
+    initIcons();
+    saved = await readPreferences();
+    await fill(saved);
+    navigate(section);
+    field('version').textContent = 'v' + chrome.runtime.getManifest().version;
+}
+
+function edited() {
+    field('test-results').replaceChildren();
+    validateRules();
+    update();
+}
+
 field('add-rule').addEventListener('click', () => {
     const row = addRule(); edited(); row.querySelector('.rule-pattern').focus();
 });
@@ -130,38 +168,61 @@ field('test-rules').addEventListener('click', () => {
         output.append(line);
     });
 });
-// Make invalid advanced fields visible before the browser focuses them.
+
+for (const b of sections) b.addEventListener('click', () => navigate(b.dataset.section));
+field('menu-shortcut').addEventListener('click', () => {
+    navigate('advanced');
+    field('toolbarAction').focus();
+});
+field('toggle-preview').addEventListener('click', event => {
+    const panel = field('preview');
+    panel.hidden = !panel.hidden;
+    event.currentTarget.setAttribute('aria-expanded', String(!panel.hidden));
+    updatePreview();
+});
+for (const key of ['before','after']) {
+    field(key).addEventListener('click', () => {
+        for (const view of ['before','after']) field(view).setAttribute('aria-pressed', String(view === key));
+        updatePreview();
+    });
+}
+field('defaults').addEventListener('click', () => fill(defaults));
+field('cancel').addEventListener('click', () => fill(saved));
+field('language').addEventListener('change', () => language(field('language').value));
+form.addEventListener('input', event => {
+    if (event.target.id === 'test-urls') field('test-results').replaceChildren();
+    else edited();
+});
 form.addEventListener('invalid', event => {
+    const panel = event.target.closest('section');
+    if (panel) navigate(panel.id);
     const details = event.target.closest('details');
     if (details) details.open = true;
 }, true);
-form.addEventListener('input', edited);
-form.addEventListener('change', edited);
-// This select belongs to the form but lives in the header.
-field('language').addEventListener('change', () => {
-    const preference = field('language').value;
-    languageRequest = languageRequest.then(() => setLanguage(preference)).then(() => {
-        edited();
-    }).catch(() => showStatus('error', true));
-    dirty();
-});
 form.addEventListener('submit', async event => {
     event.preventDefault();
     validateRules();
     if (!saved || saving || !form.reportValidity()) return;
     const settings = values();
+    // An off timer should retain its last valid value even if edited first.
+    if (!settings.autoSortEnabled && (!Number.isInteger(settings.autoSortIntervalSeconds) ||
+        settings.autoSortIntervalSeconds < 1 || settings.autoSortIntervalSeconds > 3600)) {
+        settings.autoSortIntervalSeconds = saved.autoSortIntervalSeconds;
+        field('autoSortIntervalSeconds').value = settings.autoSortIntervalSeconds;
+    }
     saving = true;
-    dirty();
+    form.inert = true;
     try {
         await languageRequest;
         await chrome.storage.sync.set(settings);
         saved = settings;
-        showStatus('saved');
+        saving = false;
+        update('saved');
     } catch {
+        saving = false;
         showStatus('error', true);
     } finally {
-        saving = false;
-        dirty();
+        form.inert = false;
     }
 });
 restore().catch(async () => {

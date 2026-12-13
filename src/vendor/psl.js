@@ -9386,55 +9386,37 @@ var Punycode = require('punycode');
 var internals = {};
 
 
-//
-// Read rules from file.
-//
-internals.rules = require('./data/rules.json').map(function (rule) {
+// Local optimization by tongsun99, 2026-12-14. See THIRD_PARTY_NOTICES.
+// Index the bundled 1.9.0 rules on first use. The original reduction chooses
+// the LAST matching rule, including wildcard and exception entries. Retain
+// that priority even when the longest matching suffix comes earlier.
+var ruleIndex;
 
-  return {
-    rule: rule,
-    suffix: rule.replace(/^(\*\.|\!)/, ''),
-    punySuffix: -1,
-    wildcard: rule.charAt(0) === '*',
-    exception: rule.charAt(0) === '!'
-  };
-});
-
-
-//
-// Check is given string ends with `suffix`.
-//
-internals.endsWith = function (str, suffix) {
-
-  return str.indexOf(suffix, str.length - suffix.length) !== -1;
-};
-
-
-//
-// Find rule for a given domain.
-//
 internals.findRule = function (domain) {
+  if (!ruleIndex) {
+    ruleIndex = new Map();
+    require('./data/rules.json').forEach(function (rule, priority) {
+      var suffix = rule.replace(/^(\*\.|!)/, '');
+      var ascii = /[^\x00-\x7f]/.test(suffix) ? Punycode.toASCII(suffix) : suffix;
+      ruleIndex.set(ascii, {
+        priority: priority,
+        suffix: suffix,
+        wildcard: rule.charAt(0) === '*',
+        exception: rule.charAt(0) === '!'
+      });
+    });
+  }
 
-  var punyDomain = Punycode.toASCII(domain);
-  return internals.rules.reduce(function (memo, rule) {
-
-    if (rule.punySuffix === -1){
-      rule.punySuffix = Punycode.toASCII(rule.suffix);
-    }
-    if (!internals.endsWith(punyDomain, '.' + rule.punySuffix) && punyDomain !== rule.punySuffix) {
-      return memo;
-    }
-    // This has been commented out as it never seems to run. This is because
-    // sub tlds always appear after their parents and we never find a shorter
-    // match.
-    //if (memo) {
-    //  var memoSuffix = Punycode.toASCII(memo.suffix);
-    //  if (memoSuffix.length >= punySuffix.length) {
-    //    return memo;
-    //  }
-    //}
-    return rule;
-  }, null);
+  var suffix = Punycode.toASCII(domain);
+  var match = null;
+  while (suffix) {
+    var rule = ruleIndex.get(suffix);
+    if (rule && (!match || match.priority < rule.priority)) match = rule;
+    var dot = suffix.indexOf('.');
+    if (dot === -1) break;
+    suffix = suffix.slice(dot + 1);
+  }
+  return match;
 };
 
 

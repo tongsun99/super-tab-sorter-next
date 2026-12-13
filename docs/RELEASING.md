@@ -1,8 +1,8 @@
 # 发布准备 / Release preparation
 
-Next 的版本号从 `0.1.0` 起独立迭代：修复用 `0.1.1`，新增功能用 `0.2.0`，稳定后发布 `1.0.0`。只需修改 `src/manifest.json`，测试和打包自动读取版本。
+当前版本为 `1.0.0`。打包及测试使用 `src/manifest.json` 中的版本。发布前同步更新 `src/SOURCE.html` 和商店说明中的源码链接。
 
-Next starts its own version sequence at `0.1.0`: fixes use `0.1.1`, feature releases use `0.2.0`, and a stable release can become `1.0.0`. Tests and packaging read the version from `src/manifest.json`.
+Packaging and tests read the version from `src/manifest.json`. Update the matching tag links in `src/SOURCE.html` and the store description for each release.
 
 ## 本地验证 / Local verification
 
@@ -16,18 +16,20 @@ Next starts its own version sequence at `0.1.0`: fixes use `0.1.1`, feature rele
 
 UI checks: install Playwright and its Chromium as above, then run `node tests/ui.cjs`. An existing Chrome can be selected with `STSN_CHROME_PATH`. Storage is mocked; native tab movement still needs an unpacked-extension check. Screenshots in `test-results/` are excluded from the store package.
 
-`node tests/extension.cjs` 可在支持 `Extensions.loadUnpacked` 的 Chrome 中执行真实扩展检查，使用临时配置目录和本地测试页面，结束后关闭并清理。验证安装、真实同步存储、标题排序、去重、固定页及标签组保留；同时输出 `store-zh.png` / `store-en.png`（1280×800）。
+`node tests/extension.cjs` 可在支持 `Extensions.loadUnpacked` 的 Chrome 中执行真实扩展检查，使用临时配置目录和本地测试页面，结束后关闭并清理。验证安装、同步存储、手动菜单的三种操作、标签组与固定页范围、自动排序及去重；同时输出 `store-zh.png` / `store-en.png`（1280×800）。
 
-Native extension smoke checks: `node tests/extension.cjs` uses a disposable profile and local fixture tabs on a Chrome build supporting `Extensions.loadUnpacked`. It checks installation, real sync storage, title sorting, deduplication, pinned exclusions and groups, and generates actual settings screenshots.
+Set `STSN_EXTENSION_PATH` to an absolute path to test an extracted store package. Native extension smoke checks: `node tests/extension.cjs` uses a disposable profile and local fixture tabs on a Chrome build supporting `Extensions.loadUnpacked`. It checks installation, real sync storage, title sorting, deduplication, pinned exclusions and groups, and generates actual settings screenshots.
+
+运行 `node scripts/benchmark.mjs` 测量模拟数据的整理耗时，不含浏览器操作。Run the CPU-only benchmark separately from Chrome integration tests.
 
 ## 上架前 / Before submission
 
 - 准备 Chrome Web Store 开发者账号并开启两步验证。Register a developer account with 2-Step Verification.
-- 源码仓库为 https://github.com/tongsun99/super-tab-sorter-next 。公开本次发布的完整源码，为此版本建立 `v0.1.0` tag，并在商店说明中链接对应版本源码下载。不要链接未包含本次改动的旧版本。Publish the exact corresponding source, including scripts and dependency sources, tag the release, and link its download in the listing.
+- 源码仓库为 https://github.com/tongsun99/super-tab-sorter-next 。公开本次发布的完整源码，为此版本建立 `v1.0.0` tag，并在商店说明中链接对应版本源码下载。不要链接未包含本次改动的旧版本。Publish the exact corresponding source, including scripts and dependency sources, tag the release, and link its download in the listing.
 - 隐私政策网址为 https://github.com/tongsun99/super-tab-sorter-next/blob/master/PRIVACY.md 。公开仓库后检查该链接无需登录即可访问，再填入商店隐私政策字段。Verify that the policy is publicly accessible without signing in and enter its URL in the dashboard.
 - 添加本版本的实际截图（例如 1280×800）及图标；不要沿用原版的商店链接、评价、安装量或作者身份。Add actual screenshots and use Next's identity.
 - 使用下方的单一用途、权限说明和双语描述。按实际行为填写隐私披露：扩展会在本地访问网址、标题等浏览活动，不向开发者传输；偏好通过 Chrome 同步。不能因为不上传数据就忽略访问数据的披露。Complete privacy disclosures based on local access and Chrome preference sync.
-- 上传 `dist/super-tab-sorter-next-v0.1.0.zip`，不要上传源码包。提交审核不代表保证获批。Upload the store archive, not the source archive; approval is subject to review.
+- 上传 `dist/super-tab-sorter-next-v1.0.0.zip`，不要上传源码包。提交审核不代表保证获批。Upload the store archive, not the source archive; approval is subject to review.
 
 商店字段及素材清单见 [STORE_LISTING.md](STORE_LISTING.md)。正式公开仓库、接受开发者协议、付款以及提交审核／发布的最终确认由发布者手动完成。
 

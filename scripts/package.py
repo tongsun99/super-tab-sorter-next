@@ -25,6 +25,10 @@ def main():
     src_files = sorted(p for p in SRC.rglob('*') if p.is_file() and not p.name.startswith('.'))
     with zipfile.ZipFile(store, 'w', zipfile.ZIP_DEFLATED) as archive:
         for path in src_files:
+            # v1 runs the readable, indexed version. Keep the unmodified
+            # distribution for regression tests only in the source archive.
+            if path == SRC / 'psl.min.js':
+                continue
             archive.write(path, path.relative_to(SRC))
     with zipfile.ZipFile(source, 'w', zipfile.ZIP_DEFLATED) as archive:
         for path in src_files:
@@ -37,6 +41,9 @@ def main():
                     archive.write(path, path.relative_to(ROOT))
     with zipfile.ZipFile(store) as archive:
         assert 'manifest.json' in archive.namelist()
+        assert 'vendor/psl.js' in archive.namelist()
+        assert 'psl.min.js' not in archive.namelist()
+        assert f'/tags/v{version}.zip' in archive.read('SOURCE.html').decode()
         assert not any(name.startswith('src/') for name in archive.namelist())
     checksums = ''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in [store, source])
     (DIST / 'SHA256SUMS').write_text(checksums)

@@ -1,6 +1,37 @@
 <!doctype html>
-<!-- Derived from Peter White's Super Tab Sorter; tongsun99, 2026-10-21. GPL-3.0. -->
+<!-- Derived from Peter White's Super Tab Sorter. GPL-3.0, tongsun99, 2026-12-14. -->
 <html lang="en">
-<head><meta charset="utf-8"><title>Super Tab Sorter Next</title><link rel="stylesheet" href="style.css"></head>
-<body class="popup"><p role="status" id="status" data-i18n="sortingNow"></p><a href="options.html" target="_blank" data-i18n="settings"></a><script type="module" src="popup.js"></script></body>
+<head>
+    <meta charset="utf-8">
+    <title>Super Tab Sorter Next</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header class="bar">
+    <img src="img/48.png" width="24" height="24" alt="">
+    <strong>Super Tab Sorter Next</strong>
+    <button id="settings" class="icon" data-icon="settings" data-label="settings"></button>
+</header>
+<main id="menu" hidden>
+    <div class="line headings">
+        <label class="picker">
+            <select id="method" data-label="sortOnce">
+                <option value="url" data-i18n="sortUrl"></option>
+                <option value="title" data-i18n="sortTitle"></option>
+                <option value="custom" data-i18n="sortCustom"></option>
+            </select>
+            <span data-icon="arrows"></span>
+        </label>
+        <span data-i18n="pages" data-label="pageCount"></span>
+        <span data-i18n="dupes" data-label="duplicateCount"></span>
+        <b data-i18n="sort" data-label="sortOnly"></b>
+        <b data-i18n="dedupe" data-label="dedupeOnly"></b>
+        <b data-i18n="both" data-label="bothAction"></b>
+    </div>
+    <div id="rows"></div>
+</main>
+<div id="status" role="status" aria-live="polite"></div>
+<script type="module" src="popup.js"></script>
+</body>
 </html>

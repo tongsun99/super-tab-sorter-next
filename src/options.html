@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Super Tab Sorter Next; modified by tongsun99, 2026-10-21. GPL-3.0. -->
+<!-- Super Tab Sorter Next, tongsun99, 2026-12-14. GPL-3.0. -->
 <html lang="en">
 <head>
     <meta charset="utf-8">
@@ -7,25 +7,81 @@
     <title>Super Tab Sorter Next</title>
     <link rel="icon" href="img/48.png">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="options.css">
 </head>
 <body>
-<main class="page">
-    <header>
-        <div class="brand"><img src="img/48.png" width="44" height="44" alt=""><div><h1>Super Tab Sorter <span>Next</span></h1><p data-i18n="tagline"></p></div></div>
-        <label class="language"><span data-i18n="language"></span><select id="language" form="settings-form"><option value="auto" data-i18n="languageAuto"></option><option value="zh_CN">简体中文</option><option value="en">English</option></select></label>
-    </header>
-    <form id="settings-form">
-        <section class="card" aria-labelledby="sorting-heading">
-            <h2 id="sorting-heading" data-i18n="sorting"></h2>
-            <div class="field"><label for="sortBy" data-i18n="sortBy"></label><select id="sortBy"><option value="url" data-i18n="sortUrl"></option><option value="title" data-i18n="sortTitle"></option><option value="custom" data-i18n="sortCustom"></option></select></div>
-            <p class="hint" data-i18n="sortHelp"></p>
-            <label class="check"><input type="checkbox" id="sortPinnedTabs"><span data-i18n="sortPinnedTabs"></span></label>
-            <label class="check"><input type="checkbox" id="dedupeTabs"><span data-i18n="dedupeTabs"></span></label>
-            <p class="hint" data-i18n="dedupeHelp"></p>
-            <fieldset id="dedupe-options">
-                <legend data-i18n="dedupeSettings"></legend>
-                <div class="field"><label for="dedupeMode" data-i18n="dedupeMode"></label><select id="dedupeMode"><option value="exact" data-i18n="dedupeExact"></option><option value="regex" data-i18n="dedupeRegex"></option></select></div>
-                <fieldset id="regex-options" hidden>
+<form id="settings-form">
+    <aside class="sidebar">
+        <div class="brand"><img src="img/48.png" width="29" height="29" alt=""><strong>Super Tab Sorter <br>Next</strong></div>
+        <nav data-label="settings">
+            <button type="button" data-section="sorting" data-icon="sort" aria-controls="sorting"><span data-i18n="sorting"></span></button>
+            <button type="button" data-section="duplicates" data-icon="dedupe" aria-controls="duplicates"><span data-i18n="duplicates"></span></button>
+            <button type="button" data-section="groups" data-icon="groups" aria-controls="groups"><span data-i18n="groups"></span></button>
+            <button type="button" data-section="automation" data-icon="auto" aria-controls="automation"><span data-i18n="automation"></span></button>
+            <button type="button" data-section="advanced" data-icon="advanced" aria-controls="advanced"><span data-i18n="advanced"></span></button>
+        </nav>
+        <div class="meta">
+            <select id="language" data-label="language">
+                <option value="auto" data-i18n="languageAuto"></option>
+                <option value="zh_CN">简体中文</option>
+                <option value="en">English</option>
+            </select>
+            <span id="version"></span>
+        </div>
+    </aside>
+    <main>
+        <header>
+            <h1 id="title"></h1>
+            <button type="button" class="icon" id="toggle-preview" data-icon="panel" data-label="togglePreview" aria-controls="preview" aria-expanded="true"></button>
+        </header>
+        <div id="sections">
+        <section id="sorting">
+            <p data-i18n="sortingHelp"></p>
+            <div class="box">
+                <label class="choice" data-icon="site">
+                    <span><strong data-i18n="sortUrl"></strong><small data-i18n="sortUrlHelp"></small></span>
+                    <input type="radio" name="sortBy" value="url">
+                </label>
+                <label class="choice" data-icon="title">
+                    <span><strong data-i18n="sortTitle"></strong><small data-i18n="sortTitleHelp"></small></span>
+                    <input type="radio" name="sortBy" value="title">
+                </label>
+                <label class="choice" data-icon="groups">
+                    <span><strong data-i18n="sortCustom"></strong><small data-i18n="sortCustomHelp"></small></span>
+                    <input type="radio" name="sortBy" value="custom">
+                </label>
+            </div>
+            <fieldset class="box" id="custom-options" hidden>
+                <label class="field"><strong data-i18n="groupFrom"></strong>
+                    <select id="groupFrom"><option value="leftToRight" data-i18n="leftToRight"></option><option value="rightToLeft" data-i18n="rightToLeft"></option></select>
+                </label>
+                <label class="field">
+                    <span><strong data-i18n="preserveOrderWithinGroups"></strong><small data-i18n="withinHelp"></small></span>
+                    <input type="checkbox" role="switch" id="preserveOrderWithinGroups">
+                </label>
+            </fieldset>
+            <p class="hint" data-icon="info"><span data-i18n="methodHint"></span></p>
+            <button class="link" type="button" id="menu-shortcut" data-i18n="menuShortcut"></button>
+        </section>
+        <section id="duplicates" hidden>
+            <p data-i18n="dedupeIntro"></p>
+            <div class="box">
+                <label class="field">
+                    <span><strong data-i18n="dedupeTabs"></strong><small data-i18n="dedupeHelp"></small></span>
+                    <input type="checkbox" role="switch" id="dedupeTabs">
+                </label>
+            </div>
+            <div class="box">
+                <label class="choice" data-icon="link">
+                    <span><strong data-i18n="dedupeExact"></strong><small data-i18n="dedupeExactHelp"></small></span>
+                    <input type="radio" name="dedupeMode" value="exact">
+                </label>
+                <label class="choice" data-icon="regex">
+                    <span><strong data-i18n="dedupeRegex"></strong><small data-i18n="dedupeRegexHelp"></small></span>
+                    <input type="radio" name="dedupeMode" value="regex">
+                </label>
+            </div>
+            <fieldset class="box" id="regex-options" hidden>
                     <legend data-i18n="regexRules"></legend>
                     <p class="hint" data-i18n="regexHelp"></p>
                     <div id="dedupe-rules"></div>
@@ -36,41 +92,109 @@
                         <button type="button" id="test-rules" class="secondary" data-i18n="testRules"></button>
                         <div id="test-results" role="status" aria-live="polite"></div>
                     </details>
-                </fieldset>
             </fieldset>
-            <fieldset id="custom-options">
-                <legend data-i18n="customOptions"></legend>
-                <div class="field"><label for="groupFrom" data-i18n="groupFrom"></label><select id="groupFrom"><option value="leftToRight" data-i18n="leftToRight"></option><option value="rightToLeft" data-i18n="rightToLeft"></option></select></div>
-                <label class="check"><input type="checkbox" id="preserveOrderWithinGroups"><span data-i18n="preserveOrderWithinGroups"></span></label>
+            <div class="box">
+                <div class="field"><span><strong data-i18n="newest"></strong><small data-i18n="newestHelp"></small></span></div>
+            </div>
+            <p class="hint" data-icon="info"><span data-i18n="batchHint"></span></p>
+        </section>
+        <section id="groups" hidden>
+            <p data-i18n="scopeHelp"></p>
+            <div class="box">
+                <table>
+                    <thead><tr><th scope="col" data-i18n="withWindow"></th><th scope="col" data-i18n="sort"></th><th scope="col" data-i18n="dedupe"></th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row"><span data-icon="groups"><span data-i18n="grouped"></span></span></th>
+                            <td><input type="checkbox" role="switch" id="sortGroupedTabs" data-label="sortGroupedTabs"></td>
+                            <td><input type="checkbox" role="switch" id="dedupeGroupedTabs" data-label="dedupeGroupedTabs"></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><span data-icon="pinned"><span data-i18n="pinned"></span></span></th>
+                            <td><input type="checkbox" role="switch" id="sortPinnedTabs" data-label="sortPinnedTabs"></td>
+                            <td><input type="checkbox" role="switch" id="dedupePinnedTabs" data-label="dedupePinnedTabs"></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <label class="field">
+                    <span><strong data-i18n="sortGroupsByName"></strong><small data-i18n="groupSortHelp"></small></span>
+                    <input type="checkbox" role="switch" id="sortGroupsByName">
+                </label>
+            </div>
+            <p class="hint" data-icon="info"><span id="scope-hint"></span></p>
+        </section>
+        <section id="automation" hidden>
+            <p data-i18n="autoHelp"></p>
+            <div class="box">
+                <label class="field">
+                    <span><strong data-i18n="autoSortEnabled"></strong><small id="auto-state"></small></span>
+                    <input type="checkbox" role="switch" id="autoSortEnabled">
+                </label>
+            </div>
+            <fieldset id="auto-options" class="box">
+                <label class="field">
+                    <span><strong data-i18n="autoSortOnTabCreate"></strong><small data-i18n="createHelp"></small></span>
+                    <input type="checkbox" role="switch" id="autoSortOnTabCreate">
+                </label>
+                <label class="field">
+                    <span><strong data-i18n="autoSortOnTabClose"></strong></span>
+                    <input type="checkbox" role="switch" id="autoSortOnTabClose">
+                </label>
+                <label class="field"><span><strong data-i18n="interval"></strong><small data-i18n="intervalHelp"></small></span>
+                    <input type="number" id="autoSortIntervalSeconds" min="1" max="3600" step="1" required>
+                </label>
             </fieldset>
         </section>
-        <section class="card" aria-labelledby="auto-heading">
-            <h2 id="auto-heading" data-i18n="autoSorting"></h2>
-            <label class="check"><input type="checkbox" id="autoSortEnabled"><span data-i18n="autoSortEnabled"></span></label>
-            <fieldset id="auto-options">
-                <legend class="sr-only" data-i18n="autoSorting"></legend>
-                <div class="field"><label for="autoSortIntervalSeconds" data-i18n="interval"></label><input type="number" id="autoSortIntervalSeconds" min="1" max="3600" step="1" required aria-describedby="interval-help"></div>
-                <p class="hint" id="interval-help" data-i18n="intervalHelp"></p>
-                <label class="check"><input type="checkbox" id="autoSortOnTabCreate"><span data-i18n="autoSortOnTabCreate"></span></label>
-                <label class="check"><input type="checkbox" id="autoSortOnTabClose"><span data-i18n="autoSortOnTabClose"></span></label>
-            </fieldset>
+        <section id="advanced" hidden>
+            <p data-i18n="toolbarHelp"></p>
+            <div class="box">
+                <label class="field"><span><strong data-i18n="toolbarAction"></strong><small data-i18n="firstClick"></small></span>
+                    <select id="toolbarAction"><option value="direct" data-i18n="directAction"></option><option value="menu" data-i18n="manualAction"></option></select>
+                </label>
+            </div>
+            <p class="hint" data-icon="info"><span data-i18n="toolbarHint"></span></p>
+            <details class="box">
+                <summary data-i18n="suspendedOptions"></summary>
+                <p class="hint" data-i18n="suspendedHelp"></p>
+                <label class="field">
+                    <span><strong data-i18n="groupSuspendedTabs"></strong></span>
+                    <input type="checkbox" role="switch" id="groupSuspendedTabs">
+                </label>
+                <label class="field stacked"><strong data-i18n="tabSuspenderExtensionId"></strong><input type="text" id="tabSuspenderExtensionId" spellcheck="false" autocomplete="off" maxlength="32" pattern="[a-p]{32}" required></label>
+            </details>
+            <div class="box">
+                <div class="field">
+                    <span><strong data-i18n="restore"></strong><small data-i18n="restoreHelp"></small></span>
+                    <button type="button" class="icon" data-icon="reset" id="defaults" data-label="restore"></button>
+                </div>
+            </div>
+            <details class="info"><summary data-i18n="help"></summary><p data-i18n="usage"></p><p data-i18n="groupsHelp"></p></details>
+            <details class="info"><summary data-i18n="privacy"></summary><p data-i18n="privacyText"></p><p data-i18n="limitedUse"></p></details>
+            <footer>
+                <p><span data-i18n="credits"></span> <a href="https://github.com/pwhite2/super-tab-sorter" target="_blank" rel="noopener noreferrer">Super Tab Sorter</a> / <a href="https://github.com/pwhite2/simple-tab-sorter" target="_blank" rel="noopener noreferrer">Simple Tab Sorter</a>.</p>
+                <p><a href="LICENSE" data-i18n="license"></a> · <a href="NOTICE" data-i18n="notices"></a> · <span data-i18n="noWarranty"></span></p>
+                <p><a href="SOURCE.html" data-i18n="source"></a></p>
+            </footer>
         </section>
-        <details class="card">
-            <summary data-i18n="suspendedOptions"></summary>
-            <p class="hint" data-i18n="suspendedHelp"></p>
-            <label class="check"><input type="checkbox" id="groupSuspendedTabs"><span data-i18n="groupSuspendedTabs"></span></label>
-            <div class="field stacked"><label for="tabSuspenderExtensionId" data-i18n="tabSuspenderExtensionId"></label><input type="text" id="tabSuspenderExtensionId" spellcheck="false" autocomplete="off" maxlength="32" pattern="[a-p]{32}" required></div>
-        </details>
-        <div class="save-bar"><span id="status" role="status" aria-live="polite"></span><button id="save" type="submit" disabled data-i18n="save"></button></div>
-    </form>
-    <details class="info"><summary data-i18n="help"></summary><p data-i18n="usage"></p><p data-i18n="groupsHelp"></p></details>
-    <details class="info"><summary data-i18n="privacy"></summary><p data-i18n="privacyText"></p><p data-i18n="limitedUse"></p></details>
-    <footer>
-        <p><span id="version"></span> · <span data-i18n="credits"></span> <a href="https://github.com/pwhite2/super-tab-sorter" target="_blank" rel="noopener noreferrer">Super Tab Sorter</a> / <a href="https://github.com/pwhite2/simple-tab-sorter" target="_blank" rel="noopener noreferrer">Simple Tab Sorter</a>.</p>
-        <p><a href="LICENSE" data-i18n="license"></a> · <a href="NOTICE" data-i18n="notices"></a> · <span data-i18n="noWarranty"></span></p>
-        <p><a href="SOURCE.html" data-i18n="source"></a></p>
-    </footer>
-</main>
+        </div>
+        <div class="save-bar">
+            <span id="status" role="status" aria-live="polite"></span>
+            <button id="cancel" class="icon" type="button" data-icon="undo" disabled data-label="cancel"></button>
+            <button id="save" class="icon" type="submit" data-icon="check" disabled data-label="save"></button>
+        </div>
+    </main>
+    <aside id="preview">
+        <header>
+            <h2 data-i18n="preview"></h2>
+            <div class="segmented">
+                <button type="button" id="before" data-i18n="before" aria-pressed="false"></button>
+                <button type="button" id="after" data-i18n="after" aria-pressed="true"></button>
+            </div>
+        </header>
+        <div id="samples"></div>
+        <div class="summary"><span id="sample-count"></span><small data-i18n="sampleOnly"></small></div>
+    </aside>
+</form>
 <template id="rule-template">
     <div class="regex-rule">
         <p class="rule-heading"><span data-i18n="ruleLabel"></span> <span class="rule-number"></span></p>

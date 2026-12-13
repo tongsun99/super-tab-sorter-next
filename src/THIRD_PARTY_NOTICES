@@ -2,8 +2,10 @@ Third-party notices — Super Tab Sorter Next
 
 psl 1.9.0, https://github.com/lupomontero/psl
 The inherited src/psl.min.js exactly matches the published 1.9.0 distribution
-(SHA-256 checked). Readable distribution source is included at src/vendor/psl.js
-(vendor/psl.js inside the store package).
+(SHA-256 checked) and remains in the source archive for comparison tests.
+The extension runs src/vendor/psl.js (vendor/psl.js inside the store package).
+On 2026-12-14 tongsun99 replaced its linear suffix search with an indexed
+lookup. The bundled rules and the precedence of matching rules are unchanged.
 
 The MIT License (MIT)
 

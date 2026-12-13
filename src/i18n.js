@@ -1,4 +1,4 @@
-// Copyright (c) 2026 tongsun99. GPL-3.0. Modified 2026-10-21.
+// Copyright (c) 2026 tongsun99. GPL-3.0. Modified 2026-12-14.
 let messages = {};
 export async function setLanguage(preference = 'auto') {
     const requested = preference === 'auto' ? chrome.i18n.getUILanguage() : preference;
@@ -10,6 +10,13 @@ export async function setLanguage(preference = 'auto') {
     document.querySelectorAll('[data-i18n]').forEach(element => {
         element.textContent = t(element.dataset.i18n);
     });
+    document.querySelectorAll('[data-label]').forEach(element => {
+        element.title = t(element.dataset.label);
+        element.setAttribute('aria-label', element.title);
+    });
     document.title = t('extensionName');
 }
-export function t(key) { return messages[key]?.message || key; }
+export function t(key, ...values) {
+    const message = messages[key]?.message || key;
+    return message.replace(/\{(\d+)\}/g, (_, i) => values[i] ?? '');
+}

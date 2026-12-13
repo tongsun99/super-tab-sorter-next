@@ -1,12 +1,14 @@
 # Privacy Policy / 隐私政策
 
-Super Tab Sorter Next · Updated / 更新日期：2026-10-22
+Super Tab Sorter Next · Updated / 更新日期：2026-12-14
 
 ## 中文
 
 本扩展在浏览器内读取打开的标签页网址、标题、ID、固定状态及标签组信息，仅用于排序、分组排列和重复标签页去重。扩展不保存浏览历史，也不向开发者或其他服务发送标签页数据。
 
-偏好设置（排序设置、你填写的正则去重规则、自动排序、休眠扩展 ID、语言及安装版本标记）通过 `chrome.storage.sync` 保存；如果启用了 Chrome 同步，Chrome 可能通过你的 Google 账号在设备间同步这些设置，由 Google 的隐私政策管理。扩展从打开的标签页读取的网址和标题不写入同步存储；你自行填写在规则中的内容作为偏好设置同步。
+设置预览使用本地示例。手动菜单中的重复页预览在浏览器内临时计算，不会写入同步存储。
+
+偏好设置（工具栏行为、标签组与固定页范围、排序设置、你填写的正则去重规则、自动排序、休眠扩展 ID、语言及安装版本标记）通过 `chrome.storage.sync` 保存；如果启用了 Chrome 同步，Chrome 可能通过你的 Google 账号在设备间同步这些设置，由 Google 的隐私政策管理。扩展从打开的标签页读取的网址和标题不写入同步存储；你自行填写在规则中的内容作为偏好设置同步。
 
 扩展没有分析统计、广告、追踪器或远程执行代码。致谢中的外部链接仅在你主动点击时打开，目标网站适用其自身的隐私政策。
 
@@ -20,7 +22,9 @@ Super Tab Sorter Next · Updated / 更新日期：2026-10-22
 
 The extension reads open-tab URLs, titles, IDs, pinned status, and tab-group information inside your browser solely to sort, arrange groups, and remove duplicate tabs. It does not store browsing history or send tab data to the developer or other services.
 
-Preferences (sorting settings, user-entered regex deduplication rules, auto-sort, suspender extension ID, language, and installation/version flags) are stored using `chrome.storage.sync`. If Chrome sync is enabled, Chrome may synchronize these settings across devices through your Google account, subject to Google's privacy policy. URLs and titles read from open tabs are not written to sync storage; content you enter into rules is synchronized as part of your preferences.
+The settings preview uses local sample data. The menu computes duplicate previews in memory and never writes them to sync storage.
+
+Preferences (toolbar action, group and pinned-tab scope, sorting settings, user-entered regex deduplication rules, auto-sort, suspender extension ID, language, and installation/version flags) are stored using `chrome.storage.sync`. If Chrome sync is enabled, Chrome may synchronize these settings across devices through your Google account, subject to Google's privacy policy. URLs and titles read from open tabs are not written to sync storage; content you enter into rules is synchronized as part of your preferences.
 
 There are no analytics, ads, trackers, or remotely executed code. External attribution links open only when you click them; the destination's own privacy policy applies.
 
