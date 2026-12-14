@@ -1,6 +1,6 @@
-# Chrome Web Store listing · v1.0.1
+# Chrome Web Store listing · v1.0.2
 
-Draft for version 1.0.1, prepared 2026-12-14.
+Draft for version 1.0.2, prepared 2026-12-14.
 
 ## Links and package
 
@@ -10,8 +10,8 @@ Draft for version 1.0.1, prepared 2026-12-14.
 - Homepage: https://github.com/tongsun99/super-tab-sorter-next
 - Support: https://github.com/tongsun99/super-tab-sorter-next/issues
 - Privacy policy: https://github.com/tongsun99/super-tab-sorter-next/blob/master/PRIVACY.md
-- Exact v1.0.1 source: https://github.com/tongsun99/super-tab-sorter-next/archive/refs/tags/v1.0.1.zip
-- Package: `dist/super-tab-sorter-next-v1.0.1.zip`
+- Exact v1.0.2 source: https://github.com/tongsun99/super-tab-sorter-next/archive/refs/tags/v1.0.2.zip
+- Package: `dist/super-tab-sorter-next-v1.0.2.zip`
 - Icon: `dist/store-assets/icon-128.png`
 - Small promotional tile: `dist/store-assets/promo-440x280.png`
 - Marquee promotional tile: `dist/store-assets/promo-1400x560.png` (1400 × 560)
@@ -23,14 +23,14 @@ The source and privacy URLs must be publicly accessible before review submission
 
 ## English description
 
-Super Tab Sorter Next organizes tabs in your current window while preserving native tab groups. Keep one-click sorting or choose Other → Left-click icon → Open custom cleanup.
+Super Tab Sorter Next organizes tabs in your current window while preserving native tab groups. The default left-click action is Use saved settings. To open the panel instead, choose Other → Left-click icon → Custom cleanup.
 
-• Right-click the icon to sort, deduplicate, do both or open Custom cleanup. In the panel, click a duplicate count to preview which tabs would close. Gray checks mark automatic actions and green checks confirm manual ones.
+• Right-click the icon and choose Use saved settings to organize this window immediately or Custom cleanup to choose a scope and action. In the panel, click a duplicate count to preview which tabs would close. Gray checks mark automatic actions and green checks confirm manual ones.
 • In Groups & pins, choose which actions run with the window. Turn an action off to run it separately for a single group or pinned tabs.
-• Sort by website address or page title. Custom mode follows the existing order of website hosts, read from left to right or right to left.
+• Sort by website address or page title. Site order follows the existing order of website hosts, read from left to right or right to left.
 • Optionally close duplicate tabs, keeping the newest tab by tab ID. Choose exact URL matching or your own regular-expression rules, with a preview to test rules before using them.
 • Each group, pinned area and ungrouped area keeps its own copy. Preview your rules in settings with sample tabs.
-• Enable automatic sorting on a schedule or when tabs open or close. Automatic sorting and duplicate removal are off by default.
+• Run automatic cleanup on a schedule or when tabs open or close. Automatic cleanup and duplicate removal are off by default.
 • Use English or Simplified Chinese settings.
 
 Privacy: Open-tab URLs, titles, and group information are processed inside your browser and are not sent to the developer. Preferences, including user-entered regex rules, use Chrome storage sync. No analytics, ads, trackers, or remotely executed code.
@@ -40,30 +40,30 @@ Timing: Short sorting intervals may be delayed when the extension's background w
 An independently maintained GPL v3 derivative of Peter White's Super Tab Sorter and Simple Tab Sorter.
 
 Source: https://github.com/tongsun99/super-tab-sorter-next
-Source for this version: https://github.com/tongsun99/super-tab-sorter-next/archive/refs/tags/v1.0.1.zip
+Source for this version: https://github.com/tongsun99/super-tab-sorter-next/archive/refs/tags/v1.0.2.zip
 Privacy: https://github.com/tongsun99/super-tab-sorter-next/blob/master/PRIVACY.md
 Support: https://github.com/tongsun99/super-tab-sorter-next/issues
 
 ## 中文说明
 
-Super Tab Sorter Next 帮你整理当前窗口的标签页，保留浏览器原生标签组。默认点击图标直接整理，也可在「其他」→「左键点击图标」中选择「打开自定义整理」。
+Super Tab Sorter Next 帮你整理当前窗口的标签页，保留浏览器原生标签组。左键点击图标的初始设置为「按默认配置整理」，也可在「其他」→「左键点击图标」中选择「自定义整理」。
 
-• 右键点击图标可选择「仅排序」「仅去重」「排序且去重」或「自定义整理…」。在面板中点击重复数量可预览要关闭和保留的页面。灰勾代表自动整理，绿勾代表手动操作成功。
-• 在「标签组与固定页」中分别设置哪些操作随窗口执行。关闭某项后，可在菜单中对单个标签组或固定页单独执行。
-• 按网址或页面标题排序。自定义模式按照网站现有的出现顺序，从左到右或从右到左整理。
+• 右键点击图标可选择「按默认配置整理」或「自定义整理」。前者立即整理当前窗口，后者打开面板，供你选择范围和操作。点击重复数量可预览要关闭和保留的页面。灰勾代表自动整理，绿勾代表手动操作成功。
+• 在「标签组与固定页」中分别设置哪些操作随窗口执行。关闭某项后，可在「自定义整理」面板中对单个标签组或固定页单独执行。
+• 按网址或页面标题排序。「沿用网站顺序」会按网站在标签栏中的出现顺序聚拢同站页面，支持从左到右或从右到左。
 • 可选关闭重复标签页，按标签 ID 保留最新页面。支持精确网址匹配或自定义正则表达式，并可先预览规则效果。
 • 标签组、未分组和固定页分别去重。可在设置中用示例标签页预览效果。
-• 可选定时自动排序，或在新建、关闭标签页时排序。自动排序和去重默认关闭。
+• 可定时自动整理，也可在新建或关闭标签页时自动整理。自动整理和去重默认关闭。
 • 提供简体中文和英文设置页。
 
 隐私：打开的标签页网址、标题和分组信息仅在浏览器内处理，不向开发者发送。偏好设置（包括你填写的正则去重规则）通过 Chrome 同步存储保存。没有分析统计、广告、追踪器或远程执行代码。
 
-定时说明：后台休眠可能导致短间隔排序延迟；60 秒及以上的间隔向上取整到整分钟。
+后台休眠可能导致短间隔的自动整理延迟。60 秒及以上的间隔向上取整到整分钟。
 
 本项目是基于 Peter White 的 Super Tab Sorter / Simple Tab Sorter 独立维护的 GPL v3 开源衍生版本。
 
 源码：https://github.com/tongsun99/super-tab-sorter-next
-本版本源码：https://github.com/tongsun99/super-tab-sorter-next/archive/refs/tags/v1.0.1.zip
+本版本源码：https://github.com/tongsun99/super-tab-sorter-next/archive/refs/tags/v1.0.2.zip
 隐私政策：https://github.com/tongsun99/super-tab-sorter-next/blob/master/PRIVACY.md
 问题反馈：https://github.com/tongsun99/super-tab-sorter-next/issues
 
@@ -77,9 +77,9 @@ Organize browser tabs and native tab groups through sorting and optional duplica
 | --- | --- |
 | tabs | Read open-tab URLs and titles to sort and identify duplicates; move tabs and close duplicates only when requested or enabled. No tab URLs or titles are transmitted to the developer. |
 | tabGroups | Query and move native tab groups and preserve group membership while sorting. Duplicate removal is scoped to each group or ungrouped area. |
-| storage | Save and sync sorting preferences, user-entered regex deduplication rules, automatic sorting options, appearance, language, and installation/version flags using Chrome storage sync. Open-tab URLs and titles are not stored in sync. |
-| alarms | Schedule periodic automatic tab sorting when the user enables it. Automatic sorting is disabled by default. |
-| contextMenus | Add shortcuts and the custom cleanup panel to the extension icon’s right-click menu. |
+| storage | Save and sync sorting preferences, user-entered regex deduplication rules, automatic cleanup options, appearance, language, and installation/version flags using Chrome storage sync. Open-tab URLs and titles are not stored in sync. |
+| alarms | Schedule automatic cleanup when the user enables it. Automatic cleanup is off by default. |
+| contextMenus | Add Use saved settings and Custom cleanup to the extension icon’s right-click menu. |
 
 Remote code: No. All executable code is bundled with the extension.
 
@@ -97,5 +97,5 @@ No login, account, payment, or external service is required.
 2. Select a sort mode and save. Open several ordinary web pages in one browser window, then click the toolbar icon again to sort them.
 3. Optionally enable duplicate removal and open the same URL twice. Click the icon to retain the tab with the higher tab ID. Tabs in different native groups are not deduplicated together.
 4. To test regex rules, select Regular expressions, add the Bilibili homepage example, and use Test rules with `https://www.bilibili.com/` and `https://www.bilibili.com/?spm_id_from=example`. The preview identifies them as duplicates without changing or closing tabs.
-5. Automatic sorting is opt-in. Enable it, save, and create or close a tab to test its event triggers. Background suspension can delay short timer intervals.
-6. In Other, set Left-click icon to Open custom cleanup. Disable both grouped-tab switches in Groups & pins and save. Open the panel, expand a duplicate count and try Sort, Dedup and Both beside a group.
+5. Automatic cleanup is opt-in. Enable it, save, and create or close a tab to test its event triggers. Background suspension can delay short timer intervals.
+6. In Other, set Left-click icon to Custom cleanup. Disable both grouped-tab switches in Groups & pins and save. Open the panel, expand a duplicate count and try Sort, Dedup and Both beside a group.

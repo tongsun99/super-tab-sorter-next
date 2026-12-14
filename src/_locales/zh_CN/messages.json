@@ -3,7 +3,7 @@
     "message": "Super Tab Sorter Next"
   },
   "extensionDescription": {
-    "message": "整理与去重标签页，保留标签组，支持自定义顺序、自动排序及中英文设置。"
+    "message": "整理标签页并保留标签组，支持自定义顺序、去重、自动整理和中英文界面。"
   },
   "actionTitle": {
     "message": "整理标签页 · Super Tab Sorter Next"
@@ -42,10 +42,10 @@
     "message": "固定标签页随窗口排序"
   },
   "dedupeTabs": {
-    "message": "一键整理和自动整理时去重"
+    "message": "按默认配置整理或自动整理时去重"
   },
   "dedupeHelp": {
-    "message": "关闭后仍可右键点击图标，选择「仅去重」。"
+    "message": "关闭后仍可在「自定义整理」中单独去重。"
   },
   "groupFrom": {
     "message": "参考方向"
@@ -99,10 +99,10 @@
     "message": "使用说明"
   },
   "usage": {
-    "message": "右键工具栏图标，选择「选项」可返回此页。一键整理和自动整理都只针对最近聚焦的窗口。"
+    "message": "右键点击图标，选择「选项」可返回此页。「按默认配置整理」只整理当前窗口，自动整理只作用于最近聚焦的窗口。"
   },
   "groupsHelp": {
-    "message": "需要单独整理标签组或固定页时，在「标签组与固定页」关闭相应的随窗口操作，再右键点击图标，选择「自定义整理…」。"
+    "message": "需要单独整理标签组或固定页时，在「标签组与固定页」关闭相应的随窗口操作，再右键点击图标，选择「自定义整理」。"
   },
   "privacy": {
     "message": "隐私说明"
@@ -207,7 +207,7 @@
     "message": "其他"
   },
   "sortingHelp": {
-    "message": "选择一键整理和自动整理使用的默认顺序。"
+    "message": "选择默认排序方式。自动整理也会使用此设置。"
   },
   "sortUrlHelp": {
     "message": "先排域名，再排路径和参数"
@@ -243,7 +243,7 @@
     "message": "不同窗口、不同标签组和固定页区域各自保留副本。实际网址不变。"
   },
   "scopeHelp": {
-    "message": "开启后随窗口处理，关闭后可在「自定义整理」里单独执行。"
+    "message": "开启后随窗口整理，关闭后可在「自定义整理」中单独执行。"
   },
   "withWindow": {
     "message": "随窗口整理"
@@ -282,10 +282,10 @@
     "message": "只整理执行时最近聚焦的窗口。"
   },
   "autoBoth": {
-    "message": "按去重规则自动排序并去重。"
+    "message": "按默认顺序排序，并按去重规则关闭重复页。"
   },
   "autoSortOnly": {
-    "message": "自动排序，保留所有标签页。"
+    "message": "仅排序，保留所有标签页。"
   },
   "createHelp": {
     "message": "同时适用于网址发生变化的标签页。"
@@ -297,16 +297,16 @@
     "message": "左键点击图标"
   },
   "firstClick": {
-    "message": "安装或更新后首次点击仍打开设置。"
+    "message": "安装或更新后首次左键点击会打开设置。"
   },
   "directAction": {
     "message": "按默认配置整理"
   },
   "manualAction": {
-    "message": "打开自定义整理"
+    "message": "自定义整理"
   },
   "toolbarHint": {
-    "message": "前三项只整理当前窗口，沿用已保存的范围和规则。「自定义整理…」只打开面板。"
+    "message": "「{0}」会立即整理当前窗口。「{1}」会打开面板，供你选择范围和操作。"
   },
   "restore": {
     "message": "恢复默认设置"
@@ -393,7 +393,7 @@
     "message": "已手动完成"
   },
   "useDedupe": {
-    "message": "已开启自动排序，点击「去重」即可。"
+    "message": "已启用自动整理，点击「去重」即可。"
   },
   "emptyRange": {
     "message": "此范围内没有标签页"
@@ -464,20 +464,8 @@
   "rightClick": {
     "message": "右键点击图标"
   },
-  "quickSort": {
-    "message": "仅排序"
-  },
-  "quickDedupe": {
-    "message": "仅去重"
-  },
-  "quickBoth": {
-    "message": "排序且去重"
-  },
-  "quickCustom": {
-    "message": "自定义整理…"
-  },
   "pickerUnavailable": {
-    "message": "自定义整理未能打开。请在当前窗口重试，或在「其他」中把左键设为「打开自定义整理」。"
+    "message": "未能打开「自定义整理」。请在当前窗口重试，或在「其他」中将「左键点击图标」设为「自定义整理」。"
   },
   "inScope": {
     "message": "参与整理"

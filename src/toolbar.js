@@ -1,12 +1,6 @@
 // Super Tab Sorter Next · GPL-3.0 · tongsun99, 2026-12-14.
 import {loadMessages} from './i18n.js';
 
-const shortcuts = new Map([
-    ['sort', 'quickSort'],
-    ['dedupe', 'quickDedupe'],
-    ['both', 'quickBoth']
-]);
-
 const pickerPath = 'popup.html?custom';
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let opening;
@@ -62,20 +56,18 @@ export async function installToolbarMenu(language) {
     const {messages} = await loadMessages(language);
     await chrome.contextMenus.removeAll();
     const add = (id, key) => {
-        const item = key ? {title:messages[key].message} : {type:'separator'};
-        chrome.contextMenus.create({id, contexts:['action'], ...item}, () => {
+        chrome.contextMenus.create({id, contexts:['action'], title:messages[key].message}, () => {
             if (chrome.runtime.lastError) console.warn(chrome.runtime.lastError.message);
         });
     };
-    shortcuts.forEach((key, id) => add(id, key));
-    add('separator');
-    add('custom', 'quickCustom');
+    add('default', 'directAction');
+    add('custom', 'manualAction');
 }
 
 export async function handleToolbarMenu(id, tab, organize) {
     const windowId = tab?.windowId;
     if (!Number.isInteger(windowId) || windowId < 0) return;
-    if (shortcuts.has(id)) return organize({type:'shortcut', windowId, action:id});
+    if (id === 'default') return organize({type:'toolbar', windowId});
     if (id !== 'custom') return;
 
     // Only one writer may change the toolbar URL. Coalesce repeated clicks in

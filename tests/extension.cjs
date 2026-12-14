@@ -44,10 +44,19 @@ async function until(page, predicate, argument) {
     assert.deepEqual(manifest.permissions,['tabs','tabGroups','storage','alarms','contextMenus']);
     await until(page,async()=>{
         try {
-            for (const id of ['sort','dedupe','both','separator','custom']) await chrome.contextMenus.update(id,{});
+            for (const id of ['default','custom']) await chrome.contextMenus.update(id,{});
             return true;
         } catch {return false;}
     });
+    const staleItems=await page.evaluate(async()=>{
+        const found=[];
+        for (const id of ['sort','dedupe','both','separator']) {
+            try { await chrome.contextMenus.update(id,{}); found.push(id); }
+            catch { /* Removed items are expected to reject updates. */ }
+        }
+        return found;
+    });
+    assert.deepEqual(staleItems,[]);
     // Check that every declared toolbar icon decodes and can be republished.
     assert.ok(manifest.action.default_icon['32']);
     await page.evaluate(async () => {

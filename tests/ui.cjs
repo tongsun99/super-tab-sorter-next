@@ -88,15 +88,22 @@ const server = http.createServer((request, response) => {
         assert.doesNotMatch(await page.locator('#sorting').innerText(),/工具栏快捷操作|左键点击图标|右键点击图标/);
         await page.getByRole('button',{name:'其他',exact:true}).click();
         await page.getByRole('heading',{name:'其他',exact:true}).waitFor();
+        const checkToolbarLabels = async labels => {
+            assert.deepEqual(await page.locator('#toolbarAction option').allTextContents(),labels);
+            assert.equal(await page.locator('#advanced #quick-items').textContent(),labels.join(' · '));
+            const hint = await page.locator('#toolbar-hint').textContent();
+            for (const label of labels) assert.ok(hint.includes(label),hint);
+        };
+        await checkToolbarLabels(['按默认配置整理','自定义整理']);
         await page.locator('#toolbarAction').selectOption('menu');
-        assert.equal(await page.locator('#toolbarAction option:checked').textContent(),'打开自定义整理');
-        assert.equal(await page.locator('#advanced #quick-items').textContent(),'仅排序 · 仅去重 · 排序且去重 · 自定义整理…');
+        assert.equal(await page.locator('#toolbarAction option:checked').textContent(),'自定义整理');
         await page.locator('#cancel').click();
         assert.equal(await page.locator('#toolbarAction').inputValue(),'direct');
         await section('sorting');
         await theme.selectOption('dark');
         await page.locator('#language').selectOption('en');
         await page.getByRole('heading',{name:'Sorting',exact:true}).waitFor();
+        await checkToolbarLabels(['Use saved settings','Custom cleanup']);
         assert.equal(await theme.inputValue(),'dark');
         assert.equal(await ink(),darkInk);
         await choice('sortBy','url').check();

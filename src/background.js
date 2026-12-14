@@ -23,11 +23,11 @@ function enqueue(work) {
 async function organize(request) {
     const prefs = await settings;
     const manual = request.type === 'manual';
-    const explicit = manual || request.type === 'shortcut';
     if (request.type === 'auto' && !prefs.autoSortEnabled) return;
-    const windowId = explicit ? request.windowId : (await chrome.windows.getLastFocused()).id;
+    const windowId = manual || request.type === 'toolbar'
+        ? request.windowId : (await chrome.windows.getLastFocused()).id;
     const scope = manual ? request.scope : 'window';
-    const action = explicit ? request.action : prefs.dedupeTabs ? 'both' : 'sort';
+    const action = manual ? request.action : prefs.dedupeTabs ? 'both' : 'sort';
     const needNames = scope === 'window' && action !== 'dedupe' && prefs.sortGroupedTabs && prefs.sortGroupsByName;
     const snapshot = await readWindow(windowId, needNames);
     const config = {...prefs};
@@ -66,7 +66,7 @@ chrome.runtime.onMessage.addListener((request, sender, reply) => {
     return true;
 });
 
-// Only the three commands that change tabs need the tab I/O queue.
+// Keep opening the picker independent of the queue for tab changes.
 chrome.contextMenus.onClicked.addListener((info, tab) => {
     handleToolbarMenu(info.menuItemId, tab, request => enqueue(() => organize(request)))
         .catch(error => console.warn('Toolbar command failed', error.message));

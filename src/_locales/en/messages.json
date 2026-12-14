@@ -3,10 +3,10 @@
     "message": "Super Tab Sorter Next"
   },
   "extensionDescription": {
-    "message": "Sort and deduplicate tabs while respecting tab groups. Includes custom ordering, auto-sort, and English / Chinese settings."
+    "message": "Organize tabs and keep tab groups intact. Includes custom ordering, deduplication, automatic cleanup, and English and Chinese UI."
   },
   "actionTitle": {
-    "message": "Sort tabs · Super Tab Sorter Next"
+    "message": "Organize tabs · Super Tab Sorter Next"
   },
   "appearance": {
     "message": "Appearance"
@@ -42,10 +42,10 @@
     "message": "Sort pinned tabs with the window"
   },
   "dedupeTabs": {
-    "message": "Remove duplicates in one-click and automatic sorting"
+    "message": "Remove duplicates when using saved settings or automatic cleanup"
   },
   "dedupeHelp": {
-    "message": "You can still right-click the icon and choose Deduplicate only."
+    "message": "When this is off, you can still use Dedup in Custom cleanup."
   },
   "groupFrom": {
     "message": "Read from"
@@ -69,10 +69,10 @@
     "message": "1–3600 seconds; default 300. Intervals of 60 seconds or more round up to whole minutes. Browser sleep or background suspension can delay sorting, especially below 60 seconds."
   },
   "autoSortOnTabCreate": {
-    "message": "Also sort when a tab opens"
+    "message": "Also organize tabs when a tab opens"
   },
   "autoSortOnTabClose": {
-    "message": "Also sort when a tab closes"
+    "message": "Also organize tabs when a tab closes"
   },
   "suspendedOptions": {
     "message": "Suspended tabs · optional"
@@ -99,10 +99,10 @@
     "message": "How to use"
   },
   "usage": {
-    "message": "Right-click the icon and choose Options to return here. Automatic sorting and one-click cleanup use the last focused window."
+    "message": "Right-click the icon and choose Options to return here. “Use saved settings” organizes the current window. Automatic cleanup uses the last focused window."
   },
   "groupsHelp": {
-    "message": "Turn off a window action in Groups & pins to run it separately for a group or pinned tabs. Right-click the icon and choose Custom cleanup…"
+    "message": "Turn off a window action in Groups & pins to run it separately for a group or pinned tabs. Right-click the icon and choose Custom cleanup."
   },
   "privacy": {
     "message": "Privacy"
@@ -129,7 +129,7 @@
     "message": "Source code & installation"
   },
   "sortingNow": {
-    "message": "Sorting tabs…"
+    "message": "Organizing tabs…"
   },
   "settings": {
     "message": "Open settings"
@@ -207,7 +207,7 @@
     "message": "Other"
   },
   "sortingHelp": {
-    "message": "Set the default order for one-click and automatic sorting."
+    "message": "Choose the default sort order. Automatic cleanup uses this order too."
   },
   "sortUrlHelp": {
     "message": "Sort by domain, then by path and query"
@@ -297,16 +297,16 @@
     "message": "Left-click icon"
   },
   "firstClick": {
-    "message": "The first click after installation or an update opens settings."
+    "message": "The first left click after installation or an update opens settings."
   },
   "directAction": {
     "message": "Use saved settings"
   },
   "manualAction": {
-    "message": "Open custom cleanup"
+    "message": "Custom cleanup"
   },
   "toolbarHint": {
-    "message": "The first three actions use the saved rules and scope for this window only. Custom cleanup opens the panel without running an action."
+    "message": "“{0}” organizes this window immediately. “{1}” opens a panel where you can choose a scope and action."
   },
   "restore": {
     "message": "Restore defaults"
@@ -393,7 +393,7 @@
     "message": "Completed manually"
   },
   "useDedupe": {
-    "message": "Automatic sorting is on. Use Dedup to remove duplicates."
+    "message": "Automatic cleanup is on. Use Dedup to remove duplicates."
   },
   "emptyRange": {
     "message": "No tabs in this scope"
@@ -464,20 +464,8 @@
   "rightClick": {
     "message": "Right-click icon"
   },
-  "quickSort": {
-    "message": "Sort only"
-  },
-  "quickDedupe": {
-    "message": "Deduplicate only"
-  },
-  "quickBoth": {
-    "message": "Sort and deduplicate"
-  },
-  "quickCustom": {
-    "message": "Custom cleanup…"
-  },
   "pickerUnavailable": {
-    "message": "Couldn't open Custom cleanup. Try again in this window or choose Open custom cleanup for left clicks in Other."
+    "message": "Couldn't open Custom cleanup. Try again in this window or set Left-click icon to Custom cleanup in Other."
   },
   "inScope": {
     "message": "In scope"

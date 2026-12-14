@@ -109,8 +109,7 @@ function update(message) {
 
 function language(preference) {
     languageRequest = languageRequest.then(() => setLanguage(preference)).then(() => {
-        field('quick-items').textContent = ['quickSort','quickDedupe','quickBoth','quickCustom']
-            .map(key => t(key)).join(' · ');
+        field('toolbar-hint').textContent = t('toolbarHint', t('directAction'), t('manualAction'));
         update();
         validateRules();
     }).catch(() => showStatus('error', true));

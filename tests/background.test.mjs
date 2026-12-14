@@ -58,24 +58,28 @@ test('icon-only context menu is ordered, idempotent and follows saved language',
     chrome.runtime.onInstalled.emit({reason:'install'});
     await tick();
     const titles=()=>items.map(i=>i.title??i.type);
-    assert.deepEqual(titles(),['仅排序','仅去重','排序且去重','separator','自定义整理…']);
+    assert.deepEqual(items.map(i=>i.id),['default','custom']);
+    assert.deepEqual(titles(),['按默认配置整理','自定义整理']);
     assert.ok(items.every(i=>String(i.contexts)==='action'));
     chrome.runtime.onStartup.emit();
     await configure({language:'en'});
-    assert.deepEqual(titles(),['Sort only','Deduplicate only','Sort and deduplicate','separator','Custom cleanup…']);
+    assert.deepEqual(titles(),['Use saved settings','Custom cleanup']);
     const original=[...items];
     await configure({theme:'dark',toolbarAction:'menu'});
     assert.ok(items.every((item,i)=>item===original[i]));
 });
 
-test('explicit icon shortcuts use the originating window and never change preferences',async t=>{
+test('default cleanup uses saved rules in the clicked window for either left-click preference',async t=>{
     const {chrome,configure,prefs}=await worker(t);
     const click=async id=>{chrome.contextMenus.onClicked.emit({menuItemId:id},{windowId:19});await tick();};
     let tabs,queries=0;
     chrome.tabs.query=async ({windowId})=>{
         queries++;
         assert.equal(windowId,19);
-        return tabs.map((id,index)=>({id,index,url:'https://x.test/'+(id===2?'a':'z'),groupId:-1,pinned:false}));
+        return tabs.map((id,index)=>({
+            id,index,url:'https://x.test/'+(id===2?'a':'z'),title:id===2?'Z':'A',
+            groupId:id>=6?99:-1,pinned:id===4||id===5
+        }));
     };
     chrome.tabs.remove=async ids=>{tabs=tabs.filter(id=>!ids.includes(id));};
     chrome.tabs.move=async (ids,{index})=>ids.map(id=>{
@@ -84,19 +88,23 @@ test('explicit icon shortcuts use the originating window and never change prefer
         return {id,groupId:-1};
     });
     for (const toolbarAction of ['direct','menu']) {
-        for (const [id,target] of [['sort',[2,1,3]],['dedupe',[3,2]],['both',[2,3]]]) {
-            await configure({toolbarAction,dedupeTabs:id==='sort',autoSortEnabled:true});
-            tabs=[1,3,2];
+        for (const [sortBy,dedupeTabs,autoSortEnabled,target] of [
+            ['url',false,false,[2,1,3]],['url',true,true,[2,3]],
+            ['title',false,true,[1,3,2]],['title',true,false,[3,2]]
+        ]) {
+            await configure({toolbarAction,sortBy,dedupeTabs,autoSortEnabled,newUpdate:true,
+                sortGroupedTabs:false,dedupeGroupedTabs:false,sortPinnedTabs:false,dedupePinnedTabs:false});
+            tabs=[4,5,1,3,2,6,7];
             const saved=structuredClone(prefs);
-            await click(id);
-            assert.deepEqual(tabs,target);
+            await click('default');
+            assert.deepEqual(tabs,[4,5,...target,6,7]);
             assert.deepEqual(prefs,saved);
         }
     }
     const baseline=queries;
-    await click('unknown');
-    chrome.contextMenus.onClicked.emit({menuItemId:'both'});
-    chrome.contextMenus.onClicked.emit({menuItemId:'sort'},{windowId:-1});
+    for (const id of ['sort','dedupe','both','separator','unknown']) await click(id);
+    chrome.contextMenus.onClicked.emit({menuItemId:'default'});
+    chrome.contextMenus.onClicked.emit({menuItemId:'default'},{windowId:-1});
     await tick();
     assert.equal(queries,baseline);
 });
@@ -157,7 +165,7 @@ test('a hanging Chrome callback does not block sorting, and a visible panel canc
     chrome.action.openPopup=()=>new Promise(()=>{});
     click();
     await nextTimer();
-    chrome.contextMenus.onClicked.emit({menuItemId:'sort'},{windowId:7});
+    chrome.contextMenus.onClicked.emit({menuItemId:'default'},{windowId:7});
     await tick();
     assert.equal(queries(),1);
     assert.deepEqual(urls,['popup.html?custom']);
