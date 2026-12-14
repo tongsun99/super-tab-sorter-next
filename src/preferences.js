@@ -7,11 +7,11 @@ export const defaults = {
     dedupeTabs: false, dedupeMode: 'exact', dedupeRules: [],
     autoSortEnabled: false, autoSortIntervalSeconds: 300,
     autoSortOnTabCreate: true, autoSortOnTabClose: true,
-    language: 'auto', toolbarAction: 'direct'
+    language: 'auto', theme: 'auto', toolbarAction: 'direct'
 };
 
 const choices = {
-    language: ['auto', 'en', 'zh_CN'], sortBy: ['url', 'title', 'custom'],
+    language: ['auto', 'en', 'zh_CN'], theme: ['auto', 'light', 'dark'], sortBy: ['url', 'title', 'custom'],
     groupFrom: ['leftToRight', 'rightToLeft'], dedupeMode: ['exact', 'regex'],
     toolbarAction: ['direct', 'menu']
 };

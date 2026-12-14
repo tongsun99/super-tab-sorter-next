@@ -1,8 +1,16 @@
 # 发布准备 / Release preparation
 
-当前版本为 `1.0.0`。打包及测试使用 `src/manifest.json` 中的版本。发布前同步更新 `src/SOURCE.html` 和商店说明中的源码链接。
+当前版本为 `1.0.1`。打包及测试使用 `src/manifest.json` 中的版本。发布前同步更新 `src/SOURCE.html` 和商店说明中的源码链接。
 
 Packaging and tests read the version from `src/manifest.json`. Update the matching tag links in `src/SOURCE.html` and the store description for each release.
+
+## 1.0.1 · 2026-12-14
+
+- 修复了右键选择「自定义整理…」后面板可能一直隐藏或另开窗口的问题。面板现在只在工具栏图标下展开。
+- 左键可按已保存的配置整理或展开面板。右键可在当前窗口执行仅排序、仅去重或排序且去重。新增的 `contextMenus` 权限只用于扩展图标。
+- 设置页铺满标签页，外观与语言可以分别设置。左键操作设置集中在「其他」。修复了同步正则规则后误报未保存更改的问题。
+
+The custom cleanup panel now opens under the toolbar icon and checks that it is visible. Right-click shortcuts work with either left-click preference. Full-page settings separate appearance from language and correctly recognize saved regex rules after sync.
 
 ## 本地验证 / Local verification
 
@@ -25,11 +33,11 @@ Set `STSN_EXTENSION_PATH` to an absolute path to test an extracted store package
 ## 上架前 / Before submission
 
 - 准备 Chrome Web Store 开发者账号并开启两步验证。Register a developer account with 2-Step Verification.
-- 源码仓库为 https://github.com/tongsun99/super-tab-sorter-next 。公开本次发布的完整源码，为此版本建立 `v1.0.0` tag，并在商店说明中链接对应版本源码下载。不要链接未包含本次改动的旧版本。Publish the exact corresponding source, including scripts and dependency sources, tag the release, and link its download in the listing.
+- 源码仓库为 https://github.com/tongsun99/super-tab-sorter-next 。公开本次发布的完整源码，为此版本建立 `v1.0.1` tag，并在商店说明中链接对应版本源码下载。不要链接未包含本次改动的旧版本。Publish the exact corresponding source, including scripts and dependency sources, tag the release, and link its download in the listing.
 - 隐私政策网址为 https://github.com/tongsun99/super-tab-sorter-next/blob/master/PRIVACY.md 。公开仓库后检查该链接无需登录即可访问，再填入商店隐私政策字段。Verify that the policy is publicly accessible without signing in and enter its URL in the dashboard.
 - 添加本版本的实际截图（例如 1280×800）及图标；不要沿用原版的商店链接、评价、安装量或作者身份。Add actual screenshots and use Next's identity.
 - 使用下方的单一用途、权限说明和双语描述。按实际行为填写隐私披露：扩展会在本地访问网址、标题等浏览活动，不向开发者传输；偏好通过 Chrome 同步。不能因为不上传数据就忽略访问数据的披露。Complete privacy disclosures based on local access and Chrome preference sync.
-- 上传 `dist/super-tab-sorter-next-v1.0.0.zip`，不要上传源码包。提交审核不代表保证获批。Upload the store archive, not the source archive; approval is subject to review.
+- 上传 `dist/super-tab-sorter-next-v1.0.1.zip`，不要上传源码包。提交审核不代表保证获批。Upload the store archive, not the source archive; approval is subject to review.
 
 商店字段及素材清单见 [STORE_LISTING.md](STORE_LISTING.md)。正式公开仓库、接受开发者协议、付款以及提交审核／发布的最终确认由发布者手动完成。
 
@@ -49,6 +57,7 @@ See [STORE_LISTING.md](STORE_LISTING.md) for the listing fields and assets. The 
 | `tabGroups` | 查询、排列并保持标签组。Query, move and preserve native groups. |
 | `storage` | 保存和同步偏好。Save and sync preferences. |
 | `alarms` | 定时触发排序。Schedule periodic sorting. |
+| `contextMenus` | 在扩展图标上提供三项快捷操作和自定义整理入口。Add three one-time actions and Custom cleanup to the extension icon’s context menu. |
 
 ## 协议核对 / License review
 

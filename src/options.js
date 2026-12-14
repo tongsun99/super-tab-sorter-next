@@ -81,7 +81,12 @@ function navigate(key) {
 
 function update(message) {
     const prefs = values();
-    const dirty = saved && JSON.stringify(prefs) !== JSON.stringify(saved);
+    // Sync storage can return the keys of each rule in a different order.
+    const dirty = saved && Object.keys(prefs).some(key => {
+        if (key !== 'dedupeRules') return prefs[key] !== saved[key];
+        return prefs[key].length !== saved[key].length || prefs[key].some((rule, i) =>
+            Object.keys(rule).some(prop => rule[prop] !== saved[key][i]?.[prop]));
+    });
     save.disabled = field('cancel').disabled = saving || !dirty;
     showStatus(message || (dirty ? 'dirty' : 'synced'));
     field('custom-options').disabled = field('custom-options').hidden = prefs.sortBy !== 'custom';
@@ -104,6 +109,8 @@ function update(message) {
 
 function language(preference) {
     languageRequest = languageRequest.then(() => setLanguage(preference)).then(() => {
+        field('quick-items').textContent = ['quickSort','quickDedupe','quickBoth','quickCustom']
+            .map(key => t(key)).join(' · ');
         update();
         validateRules();
     }).catch(() => showStatus('error', true));
@@ -111,6 +118,7 @@ function language(preference) {
 }
 
 async function fill(settings) {
+    document.documentElement.dataset.theme = settings.theme;
     field('dedupe-rules').replaceChildren();
     for (const [key, value] of Object.entries(settings)) {
         if (key === 'dedupeRules') value.forEach(rule => addRule(rule || {}));
@@ -170,10 +178,6 @@ field('test-rules').addEventListener('click', () => {
 });
 
 for (const b of sections) b.addEventListener('click', () => navigate(b.dataset.section));
-field('menu-shortcut').addEventListener('click', () => {
-    navigate('advanced');
-    field('toolbarAction').focus();
-});
 field('toggle-preview').addEventListener('click', event => {
     const panel = field('preview');
     panel.hidden = !panel.hidden;
@@ -189,6 +193,9 @@ for (const key of ['before','after']) {
 field('defaults').addEventListener('click', () => fill(defaults));
 field('cancel').addEventListener('click', () => fill(saved));
 field('language').addEventListener('change', () => language(field('language').value));
+field('theme').addEventListener('change', event => {
+    document.documentElement.dataset.theme = event.target.value;
+});
 form.addEventListener('input', event => {
     if (event.target.id === 'test-urls') field('test-results').replaceChildren();
     else edited();

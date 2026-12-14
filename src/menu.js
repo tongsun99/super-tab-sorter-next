@@ -188,8 +188,7 @@ function changed(id) {
 }
 
 export async function start(settings) {
-    const current = await chrome.windows.getCurrent();
-    windowId = current.id;
+    windowId = (await chrome.windows.getCurrent()).id;
     prefs = settings;
     method.value = prefs.sortBy;
     method.addEventListener('change', () => {
@@ -208,6 +207,12 @@ export async function start(settings) {
         if (info.url || 'pinned' in info || 'groupId' in info) changed(tab.windowId);
     });
     chrome.tabGroups.onUpdated.addListener(group => changed(group.windowId));
-    chrome.storage.onChanged.addListener((_, area) => { if (area === 'sync') location.reload(); });
+    chrome.storage.onChanged.addListener((_, area) => {
+        if (area !== 'sync') return;
+        // Refresh an open picker without ever running the direct click action.
+        if (location.search) location.reload();
+        else location.replace('popup.html?custom');
+    });
     await refresh();
+    return windowId;
 }

@@ -12,7 +12,7 @@
 <body>
 <form id="settings-form">
     <aside class="sidebar">
-        <div class="brand"><img src="img/48.png" width="29" height="29" alt=""><strong>Super Tab Sorter <br>Next</strong></div>
+        <div class="brand"><img src="img/48.png" width="31" height="31" alt=""><strong>Super Tab Sorter Next</strong></div>
         <nav data-label="settings">
             <button type="button" data-section="sorting" data-icon="sort" aria-controls="sorting"><span data-i18n="sorting"></span></button>
             <button type="button" data-section="duplicates" data-icon="dedupe" aria-controls="duplicates"><span data-i18n="duplicates"></span></button>
@@ -21,11 +21,22 @@
             <button type="button" data-section="advanced" data-icon="advanced" aria-controls="advanced"><span data-i18n="advanced"></span></button>
         </nav>
         <div class="meta">
-            <select id="language" data-label="language">
-                <option value="auto" data-i18n="languageAuto"></option>
-                <option value="zh_CN">简体中文</option>
-                <option value="en">English</option>
-            </select>
+            <label data-icon="appearance">
+                <span data-i18n="appearance"></span>
+                <select id="theme" data-label="appearance">
+                    <option value="auto" data-i18n="themeAuto"></option>
+                    <option value="light" data-i18n="themeLight"></option>
+                    <option value="dark" data-i18n="themeDark"></option>
+                </select>
+            </label>
+            <label data-icon="site">
+                <span data-i18n="language"></span>
+                <select id="language" data-label="language">
+                    <option value="auto" data-i18n="languageAuto"></option>
+                    <option value="zh_CN">简体中文</option>
+                    <option value="en">English</option>
+                </select>
+            </label>
             <span id="version"></span>
         </div>
     </aside>
@@ -61,7 +72,6 @@
                 </label>
             </fieldset>
             <p class="hint" data-icon="info"><span data-i18n="methodHint"></span></p>
-            <button class="link" type="button" id="menu-shortcut" data-i18n="menuShortcut"></button>
         </section>
         <section id="duplicates" hidden>
             <p data-i18n="dedupeIntro"></p>
@@ -148,9 +158,13 @@
         <section id="advanced" hidden>
             <p data-i18n="toolbarHelp"></p>
             <div class="box">
-                <label class="field"><span><strong data-i18n="toolbarAction"></strong><small data-i18n="firstClick"></small></span>
+                <label class="field toolbar-choice" data-icon="left-click"><span><strong data-i18n="toolbarAction"></strong><small data-i18n="firstClick"></small></span>
                     <select id="toolbarAction"><option value="direct" data-i18n="directAction"></option><option value="menu" data-i18n="manualAction"></option></select>
                 </label>
+                <div class="field shortcut" data-icon="right-click">
+                    <strong data-i18n="rightClick"></strong>
+                    <span id="quick-items"></span>
+                </div>
             </div>
             <p class="hint" data-icon="info"><span data-i18n="toolbarHint"></span></p>
             <details class="box">
@@ -179,8 +193,8 @@
         </div>
         <div class="save-bar">
             <span id="status" role="status" aria-live="polite"></span>
-            <button id="cancel" class="icon" type="button" data-icon="undo" disabled data-label="cancel"></button>
-            <button id="save" class="icon" type="submit" data-icon="check" disabled data-label="save"></button>
+            <button id="cancel" type="button" data-icon="undo" disabled data-label="cancel"><span data-i18n="cancelShort"></span></button>
+            <button id="save" type="submit" data-icon="check" disabled data-label="save"><span data-i18n="saveShort"></span></button>
         </div>
     </main>
     <aside id="preview">

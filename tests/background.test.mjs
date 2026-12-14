@@ -7,12 +7,23 @@ globalThis.psl = psl;
 
 const tick = () => new Promise(resolve=>setImmediate(resolve));
 async function worker(t) {
-    const event = () => ({addListener(fn) {this.emit=fn;}});
+    const event = () => {
+        const listeners = new Set();
+        return {
+            addListener:fn=>listeners.add(fn),
+            removeListener:fn=>listeners.delete(fn),
+            emit(...args){for (const fn of listeners) fn(...args);},
+            count:()=>listeners.size
+        };
+    };
     const manifest=JSON.parse(fs.readFileSync(new URL('../src/manifest.json',import.meta.url)));
-    const prefs={}, timers=new Map(), intervals=[], alarms=[], icons=[];
+    const prefs={}, timers=new Map(), intervals=[], alarms=[], icons=[], items=[];
     let reads=0, queries=0, alarm;
     const chrome=globalThis.chrome={
-        runtime:{id:'test',onMessage:event(),onInstalled:event(),getManifest:()=>manifest,setUninstallURL(){}},
+        runtime:{id:'test',onMessage:event(),onStartup:event(),onInstalled:event(),getManifest:()=>manifest,
+            getURL:path=>'chrome-extension://test/'+path,setUninstallURL(){}},
+        contextMenus:{onClicked:event(), async removeAll(){items.length=0;},create(item,cb){items.push(item);cb();}},
+        i18n:{getUILanguage:()=>'zh-CN',getMessage:key=>key},
         action:{async setIcon(value){icons.push(value);}},
         tabs:{onCreated:event(),onUpdated:event(),onRemoved:event(),
             async query({windowId}){queries++;assert.equal(windowId,7);return [];}},
@@ -24,6 +35,10 @@ async function worker(t) {
         alarms:{onAlarm:event(),async get(){return alarm;},async clear(){alarm=null;},
             async create(name,settings){alarms.push(settings.periodInMinutes);alarm=settings;}}
     };
+    t.mock.method(globalThis, 'fetch', async url => {
+        const file = new URL('../src' + new URL(url).pathname, import.meta.url);
+        return {ok:true, json:async()=>JSON.parse(fs.readFileSync(file, 'utf8'))};
+    });
     t.mock.method(globalThis,'setTimeout',(fn,ms)=>{timers.set(fn,ms);return fn;});
     t.mock.method(globalThis,'clearTimeout',fn=>timers.delete(fn));
     t.mock.method(globalThis,'setInterval',(fn,ms)=>{intervals.push(ms);return 1;});
@@ -35,8 +50,162 @@ async function worker(t) {
         chrome.storage.onChanged.emit(settings,'sync');
         await tick();
     };
-    return {chrome,configure,prefs,icons,timers,intervals,alarms,reads:()=>reads,queries:()=>queries};
+    return {chrome,configure,prefs,icons,timers,intervals,alarms,items,reads:()=>reads,queries:()=>queries};
 }
+
+test('icon-only context menu is ordered, idempotent and follows saved language',async t=>{
+    const {chrome,items,configure}=await worker(t);
+    chrome.runtime.onInstalled.emit({reason:'install'});
+    await tick();
+    const titles=()=>items.map(i=>i.title??i.type);
+    assert.deepEqual(titles(),['仅排序','仅去重','排序且去重','separator','自定义整理…']);
+    assert.ok(items.every(i=>String(i.contexts)==='action'));
+    chrome.runtime.onStartup.emit();
+    await configure({language:'en'});
+    assert.deepEqual(titles(),['Sort only','Deduplicate only','Sort and deduplicate','separator','Custom cleanup…']);
+    const original=[...items];
+    await configure({theme:'dark',toolbarAction:'menu'});
+    assert.ok(items.every((item,i)=>item===original[i]));
+});
+
+test('explicit icon shortcuts use the originating window and never change preferences',async t=>{
+    const {chrome,configure,prefs}=await worker(t);
+    const click=async id=>{chrome.contextMenus.onClicked.emit({menuItemId:id},{windowId:19});await tick();};
+    let tabs,queries=0;
+    chrome.tabs.query=async ({windowId})=>{
+        queries++;
+        assert.equal(windowId,19);
+        return tabs.map((id,index)=>({id,index,url:'https://x.test/'+(id===2?'a':'z'),groupId:-1,pinned:false}));
+    };
+    chrome.tabs.remove=async ids=>{tabs=tabs.filter(id=>!ids.includes(id));};
+    chrome.tabs.move=async (ids,{index})=>ids.map(id=>{
+        tabs.splice(tabs.indexOf(id),1);
+        tabs.splice(index++,0,id);
+        return {id,groupId:-1};
+    });
+    for (const toolbarAction of ['direct','menu']) {
+        for (const [id,target] of [['sort',[2,1,3]],['dedupe',[3,2]],['both',[2,3]]]) {
+            await configure({toolbarAction,dedupeTabs:id==='sort',autoSortEnabled:true});
+            tabs=[1,3,2];
+            const saved=structuredClone(prefs);
+            await click(id);
+            assert.deepEqual(tabs,target);
+            assert.deepEqual(prefs,saved);
+        }
+    }
+    const baseline=queries;
+    await click('unknown');
+    chrome.contextMenus.onClicked.emit({menuItemId:'both'});
+    chrome.contextMenus.onClicked.emit({menuItemId:'sort'},{windowId:-1});
+    await tick();
+    assert.equal(queries,baseline);
+});
+
+async function pickerFixture(t) {
+    const state=await worker(t);
+    const {chrome,timers}=state;
+    const opened=[], urls=[], windows=[], badges=[], titles=[];
+    chrome.action.setPopup=async ({popup})=>urls.push(popup);
+    chrome.action.openPopup=async ({windowId})=>{opened.push(windowId);};
+    chrome.action.setTitle=async details=>titles.push(details);
+    chrome.action.setBadgeText=async details=>badges.push(details);
+    chrome.windows.create=async details=>windows.push(details);
+    const click=(windowId=7)=>chrome.contextMenus.onClicked.emit({menuItemId:'custom'},{windowId,id:12});
+    const visible=(windowId=7,sender={})=>chrome.runtime.onMessage.emit(
+        {type:'pickerVisible',windowId},
+        {id:chrome.runtime.id,url:chrome.runtime.getURL('popup.html?custom'),...sender});
+    const nextTimer=async()=>{
+        await tick();
+        const [fn]=[...timers].sort((a,b)=>a[1]-b[1])[0];
+        timers.delete(fn);
+        fn();
+        await tick();
+    };
+    return {...state,opened,urls,windows,badges,titles,click,visible,nextTimer};
+}
+
+test('Custom waits for a visible picker in the same window and never changes saved settings',async t=>{
+    const {chrome,configure,prefs,queries,opened,urls,windows,timers,click,visible,nextTimer}=await pickerFixture(t);
+    await configure({toolbarAction:'direct',newUpdate:true});
+    click(41);
+    click(41);
+    await tick();
+    assert.deepEqual(opened,[]); // let the native menu release focus
+    await nextTimer();
+    assert.deepEqual(opened,[41]);
+    visible(7);
+    visible(41,{id:'other'});
+    visible(41,{url:'chrome-extension://test/popup.html'});
+    visible(41,{tab:{id:12}});
+    await tick();
+    assert.deepEqual(urls,['popup.html?custom']);
+    // A successful API callback with a hidden document still needs a retry.
+    await nextTimer();
+    assert.deepEqual(opened,[41,41]);
+    visible(41);
+    await tick();
+    assert.deepEqual(urls,['popup.html?custom','./popup.html']);
+    assert.equal(chrome.runtime.onMessage.count(),1);
+    assert.equal(timers.size,0);
+    assert.deepEqual(windows,[]);
+    assert.equal(queries(),0);
+    assert.deepEqual(prefs,{toolbarAction:'direct',newUpdate:true});
+});
+
+test('a hanging Chrome callback does not block sorting, and a visible panel cancels the retry',async t=>{
+    const {chrome,timers,queries,urls,click,visible,nextTimer}=await pickerFixture(t);
+    chrome.action.openPopup=()=>new Promise(()=>{});
+    click();
+    await nextTimer();
+    chrome.contextMenus.onClicked.emit({menuItemId:'sort'},{windowId:7});
+    await tick();
+    assert.equal(queries(),1);
+    assert.deepEqual(urls,['popup.html?custom']);
+    visible();
+    await tick();
+    assert.equal(timers.size,0);
+    assert.deepEqual(urls,['popup.html?custom','./popup.html']);
+});
+
+test('a transient native menu rejection retries in place and another window waits for URL restoration',async t=>{
+    const {chrome,opened,urls,windows,click,visible,nextTimer}=await pickerFixture(t);
+    chrome.action.openPopup=async ({windowId})=>{
+        opened.push(windowId);
+        if(opened.length===1)throw Error('Window not yet active');
+        visible(windowId);
+    };
+    click(12);
+    click(19);
+    await nextTimer();
+    await nextTimer();
+    await nextTimer();
+    assert.deepEqual(opened,[12,12,19]);
+    assert.deepEqual(urls,['popup.html?custom','./popup.html','popup.html?custom','./popup.html']);
+    assert.deepEqual(windows,[]);
+});
+
+test('unavailable or invisible picker gives temporary feedback without opening another window',async t=>{
+    const {chrome,opened,urls,windows,badges,titles,click,nextTimer,timers,queries}=await pickerFixture(t);
+    click();
+    await nextTimer();
+    await nextTimer();
+    await nextTimer();
+    assert.deepEqual(opened,[7,7]);
+    assert.deepEqual(urls,['popup.html?custom','./popup.html']);
+    assert.deepEqual(badges,[{tabId:12,text:'!'}]);
+    assert.equal(titles[0].title,'pickerUnavailable');
+    await nextTimer();
+    assert.deepEqual(badges.at(-1),{tabId:12,text:''});
+    chrome.action.openPopup=undefined;
+    click();
+    await tick();
+    assert.deepEqual(badges.at(-1),{tabId:12,text:'!'});
+    await nextTimer();
+    assert.deepEqual(windows,[]);
+    assert.equal(queries(),0);
+    assert.equal(timers.size,0);
+    assert.equal(chrome.runtime.onMessage.count(),1);
+});
 
 test('toolbar icon refreshes on worker startup and updates, preserving preferences',async t=>{
     const {chrome,prefs,icons}=await worker(t);

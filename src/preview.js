@@ -29,7 +29,7 @@ function sample() {
         for (const name of names) {
             const [letter, color, path] = sites[name];
             tabs.push({groupId:Math.max(-1,groupId), pinned:groupId === -2, letter, color,
-                id:tabs.length + 1, title:t(name), index:tabs.length, url:'https://' + path});
+                id:tabs.length + 1, title:t(name), index:tabs.length, url:'https://' + path, host:path.split('/')[0]});
         }
     }
     add(-2, 'mail', 'mail', 'calendar');
@@ -68,6 +68,7 @@ export function preview(prefs, section) {
                 row.classList.add('removed');
                 row.append(element('small','error',t('close')));
             } else if (after && kept.has(tab.id)) row.append(element('small','good',t('keep')));
+            else row.append(element('small','host', tab.host));
             items.append(row);
         }
         section.append(title, items);
@@ -75,6 +76,6 @@ export function preview(prefs, section) {
     }
     field('samples').replaceChildren(list);
     const n = result.total;
-    field('sample-count').textContent = t('window') + ' · ' + t('nTabs',
+    field('sample-count').textContent = t('inScope') + ' · ' + t('nTabs',
         after && result.removed.size ? n + ' → ' + (n - result.removed.size) : n);
 }

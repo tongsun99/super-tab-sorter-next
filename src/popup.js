@@ -9,14 +9,28 @@ async function openSettings() {
     window.close();
 }
 
+function confirmVisible(windowId) {
+    // A popup document can exist while the native frame is still hidden.
+    function check() {
+        if (document.visibilityState !== 'visible' || field('menu').hidden) return;
+        document.removeEventListener('visibilitychange', check);
+        chrome.runtime.sendMessage({type:'pickerVisible', windowId}).catch(() => {});
+    }
+    document.addEventListener('visibilitychange', check);
+    check();
+}
+
 async function activate() {
+    const custom = new URLSearchParams(location.search).has('custom');
     const prefs = await readPreferences(true);
-    if (prefs.newInstall || prefs.newUpdate) {
+    document.documentElement.dataset.theme = prefs.theme;
+    if (!custom && (prefs.newInstall || prefs.newUpdate)) {
         await chrome.storage.sync.set({newInstall:false, newUpdate:false});
         await openSettings();
-    } else if (prefs.toolbarAction === 'menu') {
+    } else if (custom || prefs.toolbarAction === 'menu') {
         const [menu] = await Promise.all([import('./menu.js'), setLanguage(prefs.language)]);
-        await menu.start(prefs);
+        const windowId = await menu.start(prefs);
+        if (custom) confirmVisible(windowId);
     } else {
         const result = await chrome.runtime.sendMessage({type:'click_event'});
         if (result?.message !== 'success') throw new Error('Sorting unavailable');
@@ -24,10 +38,14 @@ async function activate() {
     }
 }
 
-initIcons();
-field('settings').addEventListener('click', openSettings);
-activate().catch(async () => {
-    if (!document.querySelector('[data-label=settings]').title) await setLanguage().catch(() => {});
-    field('status').className = 'error';
-    field('status').textContent = t('error');
-});
+// Chrome keeps its popup hidden until the initial load completes. External
+// SVG <use> elements created during that load can keep it pending indefinitely.
+window.addEventListener('load', () => {
+    initIcons();
+    field('settings').addEventListener('click', openSettings);
+    activate().catch(async () => {
+        if (!document.querySelector('[data-label=settings]').title) await setLanguage().catch(() => {});
+        field('status').className = 'error';
+        field('status').textContent = t('error');
+    });
+}, {once:true});

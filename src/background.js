@@ -4,6 +4,7 @@ import './vendor/psl.js';
 import {readPreferences} from './preferences.js';
 import {actionsFor, plan} from './organizer.js';
 import {readWindow, applyPlan} from './tabs.js';
+import {installToolbarMenu, handleToolbarMenu} from './toolbar.js';
 
 const alarmName = 'autoSortTimer';
 let pending, interval, autoQueued = false;
@@ -22,10 +23,11 @@ function enqueue(work) {
 async function organize(request) {
     const prefs = await settings;
     const manual = request.type === 'manual';
+    const explicit = manual || request.type === 'shortcut';
     if (request.type === 'auto' && !prefs.autoSortEnabled) return;
-    const windowId = manual ? request.windowId : (await chrome.windows.getLastFocused()).id;
+    const windowId = explicit ? request.windowId : (await chrome.windows.getLastFocused()).id;
     const scope = manual ? request.scope : 'window';
-    const action = manual ? request.action : prefs.dedupeTabs ? 'both' : 'sort';
+    const action = explicit ? request.action : prefs.dedupeTabs ? 'both' : 'sort';
     const needNames = scope === 'window' && action !== 'dedupe' && prefs.sortGroupedTabs && prefs.sortGroupsByName;
     const snapshot = await readWindow(windowId, needNames);
     const config = {...prefs};
@@ -63,6 +65,17 @@ chrome.runtime.onMessage.addListener((request, sender, reply) => {
     enqueue(() => organize(request)).then(reply, () => reply({message:'error'}));
     return true;
 });
+
+// Only the three commands that change tabs need the tab I/O queue.
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+    handleToolbarMenu(info.menuItemId, tab, request => enqueue(() => organize(request)))
+        .catch(error => console.warn('Toolbar command failed', error.message));
+});
+
+function refreshMenu() {
+    enqueue(async () => installToolbarMenu((await settings).language));
+}
+chrome.runtime.onStartup.addListener(refreshMenu);
 
 function runAuto() {
     if (autoQueued) return;
@@ -107,6 +120,7 @@ async function configureTimer() {
 chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync') return;
     settings = readPreferences();
+    if ('language' in changes) refreshMenu();
     clearTimeout(pending);
     configureTimer();
 });
@@ -121,6 +135,7 @@ async function refreshToolbarIcon() {
 
 chrome.runtime.onInstalled.addListener(details => {
     refreshToolbarIcon();
+    refreshMenu();
     if (['install','update'].includes(details.reason)) {
         chrome.storage.sync.set({
             installedVersion:chrome.runtime.getManifest().version,

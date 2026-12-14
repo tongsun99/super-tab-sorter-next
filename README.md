@@ -15,9 +15,15 @@
 
 **安装：** 推荐[从 Chrome 应用商店安装](https://chromewebstore.google.com/detail/super-tab-sorter-next/nelgdhihpijihhodjhmjcpmjancbmijm)。如需从源码安装，打开 `chrome://extensions`，开启开发者模式，点击“加载已解压的扩展程序”，选择 `src` 目录。点击工具栏图标整理最近聚焦的窗口；右键图标 → 选项，修改配置。首次点击或更新后会打开设置页。
 
-### 1.0.0 手动菜单
+### 工具栏和外观
 
-在「高级设置」→「点击工具栏图标」中选择「打开手动菜单」，点击右下角的勾保存。默认仍为直接按已保存设置整理。
+左键默认按已保存的配置整理。在「其他」→「左键点击图标」中也可选择「打开自定义整理」，点击「保存」后生效。安装或更新后首次左键点击会打开设置。
+
+右键点击扩展图标，选择「仅排序」「仅去重」「排序且去重」即可在该窗口执行一次，沿用已保存的范围与规则。「自定义整理…」只在图标下展开面板，不会另开窗口或改变左键偏好。若首次未显示，扩展会在原窗口重试一次。仍未成功时，图标会短暂显示感叹号，悬停可查看提示。
+
+设置页铺满标签页。外观和语言独立设置。外观可跟随系统或固定为浅色、深色，保存后也会应用到自定义整理面板。原生右键菜单的外观由浏览器控制。
+
+### 自定义整理
 
 - 「排序」保留所有页面。「去重」仅关闭较早打开的副本，保留其余页面的原顺序。「都做」同时执行两项操作。
 - 在「标签组与固定页」中分别设置哪些操作随窗口执行。关闭某项后，就能在菜单中对单个标签组或固定页单独执行该项。标签组按名称排列可独立关闭。
@@ -48,9 +54,15 @@ A simple Chrome tab sorter with English and Chinese settings.
 
 **Install:** Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/super-tab-sorter-next/nelgdhihpijihhodjhmjcpmjancbmijm). To install from source instead, open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select `src`. Click the toolbar icon to sort the last focused window. Right-click → Options to configure. The first click after installation or an update opens settings.
 
-### Manual menu in 1.0.0
+### Toolbar and appearance
 
-Choose **Advanced → Toolbar action → Open manual menu** and save with the check button. The default still runs your saved settings directly.
+Left-clicking uses your saved settings by default. Choose **Other → Left-click icon → Open custom cleanup** and save to open the panel on left click. The first left click after installation or an update opens settings.
+
+Right-click the icon to run **Sort only**, **Deduplicate only** or **Sort and deduplicate** once in that window, using your saved scope and rules. **Custom cleanup…** opens a panel under the icon without applying changes or creating a separate window. If the panel fails to appear, the extension retries once in the same window. If both attempts fail, hover over the temporary exclamation mark on the icon for help.
+
+Appearance and language are independent. Select **System**, **Light** or **Dark** for the settings tab and custom panel. Chrome controls the appearance of its own context menu.
+
+### Custom cleanup
 
 - **Sort** keeps every tab. **Dedup** closes older copies without reordering the survivors. **Both** runs both operations.
 - **Groups & pins** controls which actions run with the window. Turn an action off here to offer it separately for each group or the pinned area. You can also disable group ordering by name.

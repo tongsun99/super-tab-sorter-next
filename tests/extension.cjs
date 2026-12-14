@@ -13,6 +13,7 @@ const server = http.createServer((request,response) => {
 });
 let context;
 let profile;
+const headless=process.env.STSN_HEADFUL!=='1';
 async function until(page, predicate, argument) {
     const deadline=Date.now()+10000;
     while (Date.now()<deadline) {
@@ -26,7 +27,7 @@ async function until(page, predicate, argument) {
     const origin=`http://127.0.0.1:${server.address().port}`;
     profile=fs.mkdtempSync(path.join(os.tmpdir(),'stsn-extension-'));
     context=await chromium.launchPersistentContext(profile,{
-        headless:true, args:['--enable-unsafe-extension-debugging'], ignoreDefaultArgs:['--disable-extensions','--enable-features=CDPScreenshotNewSurface'],
+        headless, args:['--enable-unsafe-extension-debugging'], ignoreDefaultArgs:['--disable-extensions','--enable-features=CDPScreenshotNewSurface'],
         ...(process.env.STSN_CHROME_PATH ? {executablePath:process.env.STSN_CHROME_PATH}: {})
     });
     const session=await context.browser().newBrowserCDPSession();
@@ -40,7 +41,13 @@ async function until(page, predicate, argument) {
     const manifest=await page.evaluate(()=>chrome.runtime.getManifest());
     assert.equal(manifest.name,'Super Tab Sorter Next');
     assert.equal(manifest.version,version);
-    assert.deepEqual(manifest.permissions,['tabs','tabGroups','storage','alarms']);
+    assert.deepEqual(manifest.permissions,['tabs','tabGroups','storage','alarms','contextMenus']);
+    await until(page,async()=>{
+        try {
+            for (const id of ['sort','dedupe','both','separator','custom']) await chrome.contextMenus.update(id,{});
+            return true;
+        } catch {return false;}
+    });
     // Check that every declared toolbar icon decodes and can be republished.
     assert.ok(manifest.action.default_icon['32']);
     await page.evaluate(async () => {
@@ -70,6 +77,54 @@ async function until(page, predicate, argument) {
     await page.getByRole('status').filter({hasText:'Settings saved'}).waitFor();
     await page.evaluate(()=>scrollTo(0,0));
     await page.screenshot({path:path.join(output,'store-en.png'),fullPage:true,clip:{x:0,y:0,width:1280,height:800}});
+    // Round-trip the real sync store (which reorders nested object fields).
+    await page.evaluate(async()=>{
+        const {BILIBILI_HOME_RULE}=await import('./dedupe-rules.js');
+        await chrome.storage.sync.set({dedupeMode:'regex',dedupeRules:[BILIBILI_HOME_RULE],theme:'dark'});
+    });
+    await page.reload();
+    await page.getByRole('heading',{name:'Sorting',exact:true}).waitFor();
+    assert.equal(await page.locator('#save').isDisabled(),true);
+    assert.equal(await page.locator('#theme').inputValue(),'dark');
+    assert.equal(await page.locator('html').evaluate(e=>getComputedStyle(e).colorScheme),'dark');
+    // Call the same handler as Chrome's icon menu. Never inject an action into
+    // the real user's browser. The only window here belongs to the test profile.
+    const checkPicker=async (toolbarAction,autoSortEnabled)=>{
+        const picker=await page.evaluate(async settings=>{
+            const {handleToolbarMenu}=await import('./toolbar.js');
+            const tab=await chrome.tabs.getCurrent();
+            const getIds=async()=>(await chrome.tabs.query({windowId:tab.windowId})).map(t=>t.id);
+            const getPopup=()=>chrome.action.getPopup({tabId:tab.id});
+            const windows=async()=>(await chrome.windows.getAll()).map(w=>w.id);
+            await chrome.storage.sync.set({...settings,dedupeTabs:true});
+            const before=await getIds(), popup=await getPopup(), initial=await windows();
+            const opened=await handleToolbarMenu('custom',tab,()=>{throw Error('Unexpected action');});
+            const open=await chrome.runtime.getContexts({contextTypes:['POPUP']});
+            const panels=chrome.extension.getViews({type:'popup'}).map(p=>{
+                const buttons=p.document.querySelectorAll('#menu:not([hidden]) [data-scope=window] .run');
+                return {visibility:p.document.visibilityState,ready:p.document.readyState,buttons:buttons.length,
+                    managed:[...buttons].filter(b=>b.disabled&&b.classList.contains('automatic')).length};
+            });
+            return {opened,before,after:await getIds(),initial,windows:await windows(),panels,popup,restored:await getPopup(),
+                open:open.map(item=>item.documentUrl),saved:await chrome.storage.sync.get(['toolbarAction','newInstall'])};
+        },{toolbarAction,autoSortEnabled});
+        assert.deepEqual(picker.windows,picker.initial);
+        assert.deepEqual(picker.before,picker.after);
+        assert.equal(picker.popup,picker.restored);
+        assert.equal(picker.saved.toolbarAction,toolbarAction);
+        assert.equal(picker.saved.newInstall,true);
+        assert.deepEqual(picker.open,[`chrome-extension://${id}/popup.html?custom`]);
+        // A hidden document can contain all three buttons without Chrome showing it.
+        assert.deepEqual(picker.panels,[{visibility:'visible',ready:'complete',buttons:3,managed:autoSortEnabled?3:0}]);
+        assert.equal(picker.opened,true);
+        await page.evaluate(()=>chrome.extension.getViews({type:'popup'})[0].close());
+        await until(page,async()=>(await chrome.runtime.getContexts({contextTypes:['POPUP']})).length===0);
+    };
+    for(const toolbarAction of ['direct','menu']) {
+        for (const auto of [true,false,true]) await checkPicker(toolbarAction,auto);
+    }
+    console.log('Six visible native popups, no extra windows, no actions or preference changes.');
+    await page.evaluate(()=>chrome.storage.sync.set({dedupeMode:'exact',dedupeRules:[],theme:'auto'}));
     const fixture=await page.evaluate(async origin=>{
         await chrome.storage.sync.set({sortBy:'title',dedupeTabs:true,autoSortEnabled:false,sortPinnedTabs:false});
         const win=await chrome.windows.create({url:origin+'/?title=Zebra',focused:true});
@@ -177,6 +232,17 @@ async function until(page, predicate, argument) {
     assert.equal(await menuLine('pinned').locator('.run').count(),3);
     await popup.locator('body').screenshot({path:path.join(output,'popup-zh.png')});
     const original=await snapshot();
+    // With direct left click and first-run flags, right click still only shows
+    // the custom picker. A settings change must never turn it into a click.
+    await page.evaluate(()=>chrome.storage.sync.set({newUpdate:true,toolbarAction:'direct',theme:'dark'}));
+    await popup.locator('html[data-theme="dark"] #menu').waitFor();
+    assert.equal(await popup.locator('html').evaluate(e=>getComputedStyle(e).colorScheme),'dark');
+    assert.deepEqual(await snapshot(),original);
+    assert.equal(await page.evaluate(async()=>(await chrome.storage.sync.get('newUpdate')).newUpdate),true);
+    await page.evaluate(()=>chrome.storage.sync.set({newUpdate:false,theme:'light'}));
+    await popup.locator('html[data-theme="light"] #menu').waitFor();
+    assert.equal(await menuLine('window').locator('.automatic:disabled').count(),3);
+    assert.deepEqual(await snapshot(),original);
     await command(groupKey(work),'inspect').click();
     assert.equal(await menuLine(groupKey(work)).locator('.match').count(),2);
     assert.deepEqual(await snapshot(),original);

@@ -60,16 +60,45 @@ const server = http.createServer((request, response) => {
         assert.equal(await page.locator('#autoSortIntervalSeconds').isDisabled(),true);
         assert.ok(await choice('dedupeMode','exact').isChecked());
         assert.equal(await page.locator('#toolbarAction').inputValue(),'direct');
+        const layout=()=>page.locator('form').evaluate(e=>{
+            const {x,y,width,height}=e.getBoundingClientRect();
+            return [x,y,width,height];
+        });
+        const ink=()=>page.locator('body').evaluate(e=>getComputedStyle(e).color);
+        const theme=page.locator('#theme');
+        assert.equal(await theme.inputValue(),'auto');
+        await page.emulateMedia({colorScheme:'dark'});
+        const darkInk=await ink();
+        await theme.selectOption('light');
+        const lightInk=await ink();
+        assert.notEqual(lightInk,darkInk);
+        await page.locator('#cancel').click();
+        assert.equal(await theme.inputValue(),'auto');
+        assert.equal(await ink(),darkInk);
+        await page.emulateMedia({colorScheme:'light'});
+        assert.equal(await ink(),lightInk);
+        await page.setViewportSize({width:1920,height:1080});
+        assert.deepEqual(await layout(),[0,0,1920,1080]);
         await page.locator('#toggle-preview').click();
         assert.ok(await page.locator('#preview').isHidden());
+        assert.deepEqual(await layout(),[0,0,1920,1080]);
         await page.locator('#toggle-preview').click();
-        await page.locator('#menu-shortcut').click();
+        await page.setViewportSize({width:1280,height:800});
+        assert.equal(await page.locator('#sorting .shortcut, #menu-shortcut, #sorting [data-i18n=toolbarTitle]').count(),0);
+        assert.doesNotMatch(await page.locator('#sorting').innerText(),/工具栏快捷操作|左键点击图标|右键点击图标/);
+        await page.getByRole('button',{name:'其他',exact:true}).click();
+        await page.getByRole('heading',{name:'其他',exact:true}).waitFor();
         await page.locator('#toolbarAction').selectOption('menu');
+        assert.equal(await page.locator('#toolbarAction option:checked').textContent(),'打开自定义整理');
+        assert.equal(await page.locator('#advanced #quick-items').textContent(),'仅排序 · 仅去重 · 排序且去重 · 自定义整理…');
         await page.locator('#cancel').click();
         assert.equal(await page.locator('#toolbarAction').inputValue(),'direct');
         await section('sorting');
+        await theme.selectOption('dark');
         await page.locator('#language').selectOption('en');
         await page.getByRole('heading',{name:'Sorting',exact:true}).waitFor();
+        assert.equal(await theme.inputValue(),'dark');
+        assert.equal(await ink(),darkInk);
         await choice('sortBy','url').check();
         assert.equal(await page.locator('#groupFrom').isDisabled(),true);
         await section('automation');
@@ -82,9 +111,14 @@ const server = http.createServer((request, response) => {
         await page.reload();
         await page.getByRole('heading',{name:'Sorting',exact:true}).waitFor();
         assert.equal(await page.locator('#language').inputValue(),'en');
+        assert.equal(await theme.inputValue(),'dark');
+        assert.equal(await ink(),darkInk);
         assert.equal(await page.locator('#autoSortIntervalSeconds').inputValue(),'5');
         assert.equal(await page.locator('#dedupeTabs').isChecked(),true);
         assert.equal(await page.locator('#save').isDisabled(),true);
+        await theme.selectOption('auto');
+        assert.equal(await ink(),lightInk);
+        assert.equal(await page.locator('#language').inputValue(),'en');
         await section('automation');
         await page.locator('#autoSortIntervalSeconds').fill('0');
         await page.locator('#save').click();
@@ -99,6 +133,7 @@ const server = http.createServer((request, response) => {
         assert.equal(await page.locator('#save').isEnabled(),true);
         await page.evaluate(()=>window.failSave=false);
         await section('advanced');
+        await page.getByRole('heading',{name:'Other',exact:true}).waitFor();
         await page.locator('summary[data-i18n="suspendedOptions"]').click();
         await page.locator('#groupSuspendedTabs').check();
         assert.equal(await page.locator('#tabSuspenderExtensionId').isDisabled(),true);
@@ -135,9 +170,16 @@ const server = http.createServer((request, response) => {
         await page.locator('.rule-pattern').fill(firstPattern);
         await page.locator('#save').click();
         await page.getByRole('status').filter({hasText:'Settings saved'}).waitFor();
+        // Chrome may alphabetize object keys when returning nested sync data.
+        await page.evaluate(()=>{
+            const p=JSON.parse(localStorage.getItem('preferences'));
+            p.dedupeRules=p.dedupeRules.map(({flags,pattern,replacement})=>({flags,pattern,replacement}));
+            localStorage.setItem('preferences',JSON.stringify(p));
+        });
         await page.reload();
         await page.getByRole('heading',{name:'Sorting',exact:true}).waitFor();
         assert.equal(await page.locator('[name=dedupeMode]:checked').inputValue(), 'regex');
+        assert.ok(await page.locator('#save').isDisabled());
         assert.equal(await page.locator('.rule-pattern').inputValue(), firstPattern);
         assert.equal(await page.locator('.rule-replacement').inputValue(), '$1');
         assert.equal(await page.locator('.rule-number').textContent(), '1');
@@ -148,6 +190,13 @@ const server = http.createServer((request, response) => {
         await page.locator('#save').click();
         await page.getByRole('status').filter({hasText:'设置已保存'}).waitFor();
         await page.screenshot({path:path.join(output,'settings-zh.png'),fullPage:true});
+        await page.setViewportSize({width:1512,height:930});
+        await theme.selectOption('dark');
+        await page.screenshot({path:path.join(output,'settings-zh-dark.png')});
+        await section('advanced');
+        await page.screenshot({path:path.join(output,'toolbar-zh-dark.png')});
+        await page.locator('#cancel').click();
+        await page.setViewportSize({width:1280,height:800});
         await section('duplicates');
         await page.locator('summary[data-i18n="testRules"]').click();
         await page.locator('#test-urls').fill('https://www.bilibili.com/\nhttps://www.bilibili.com/?spm_id_from=333.1007.0.0\nhttps://www.bilibili.com/video/BV123/?p=2');
@@ -177,8 +226,9 @@ const server = http.createServer((request, response) => {
         assert.equal(await choice('dedupeMode','regex').isChecked(),true);
         for (const lang of ['en', 'zh_CN']) {
             await page.locator('#language').selectOption(lang);
-            for (const width of [320,390,605,840,841,990,1024,1280]) {
+            for (const width of [320,390,605,681,840,940,941,990,1024,1151,1280,1512,1920]) {
                 await page.setViewportSize({width,height:800});
+                if(width>940)assert.deepEqual(await layout(),[0,0,width,800]);
                 for (const key of ['sorting','groups','duplicates','automation','advanced']) {
                     await section(key);
                     const overflow = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('section:not([hidden]), .box, #sections, header, .sidebar, #preview, .save-bar')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id || e.className));

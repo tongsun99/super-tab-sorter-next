@@ -8,6 +8,18 @@
   "actionTitle": {
     "message": "整理标签页 · Super Tab Sorter Next"
   },
+  "appearance": {
+    "message": "外观"
+  },
+  "themeAuto": {
+    "message": "跟随系统"
+  },
+  "themeLight": {
+    "message": "浅色"
+  },
+  "themeDark": {
+    "message": "深色"
+  },
   "language": {
     "message": "语言"
   },
@@ -33,7 +45,7 @@
     "message": "一键整理和自动整理时去重"
   },
   "dedupeHelp": {
-    "message": "关闭后仍可从手动菜单单次去重。"
+    "message": "关闭后仍可右键点击图标，选择「仅去重」。"
   },
   "groupFrom": {
     "message": "参考方向"
@@ -90,7 +102,7 @@
     "message": "右键工具栏图标，选择「选项」可返回此页。一键整理和自动整理都只针对最近聚焦的窗口。"
   },
   "groupsHelp": {
-    "message": "需要单独整理标签组或固定页时，在「标签组与固定页」中关闭相应的随窗口操作，并在「高级设置」中启用手动菜单。"
+    "message": "需要单独整理标签组或固定页时，在「标签组与固定页」关闭相应的随窗口操作，再右键点击图标，选择「自定义整理…」。"
   },
   "privacy": {
     "message": "隐私说明"
@@ -192,7 +204,7 @@
     "message": "自动化"
   },
   "advanced": {
-    "message": "高级设置"
+    "message": "其他"
   },
   "sortingHelp": {
     "message": "选择一键整理和自动整理使用的默认顺序。"
@@ -207,10 +219,7 @@
     "message": "按网站在标签栏里出现的位置聚拢同站页面"
   },
   "methodHint": {
-    "message": "在手动菜单切换排序方式，只影响本次操作。"
-  },
-  "menuShortcut": {
-    "message": "设置工具栏图标的点击方式 ›"
+    "message": "在「自定义整理」中临时切换排序方式，只影响本次操作。"
   },
   "withinHelp": {
     "message": "关闭后，站内按网址排序。"
@@ -234,7 +243,7 @@
     "message": "不同窗口、不同标签组和固定页区域各自保留副本。实际网址不变。"
   },
   "scopeHelp": {
-    "message": "开启后随窗口处理，关闭后可在手动菜单里单独执行。"
+    "message": "开启后随窗口处理，关闭后可在「自定义整理」里单独执行。"
   },
   "withWindow": {
     "message": "随窗口整理"
@@ -264,10 +273,10 @@
     "message": "仅在组内标签页随窗口排序时生效。"
   },
   "allIncluded": {
-    "message": "所有操作都随窗口执行，手动菜单只显示当前窗口。"
+    "message": "所有操作都随窗口执行，「自定义整理」只显示当前窗口。"
   },
   "independent": {
-    "message": "手动菜单会在对应的标签组或固定页旁显示可单独执行的操作。"
+    "message": "在「自定义整理」中，标签组或固定页旁会显示可单独执行的操作。"
   },
   "autoHelp": {
     "message": "只整理执行时最近聚焦的窗口。"
@@ -282,22 +291,22 @@
     "message": "同时适用于网址发生变化的标签页。"
   },
   "toolbarHelp": {
-    "message": "设置点击浏览器工具栏图标时的操作。"
+    "message": "选择左键点击工具栏图标时的操作。右键菜单始终可用。"
   },
   "toolbarAction": {
-    "message": "点击工具栏图标"
+    "message": "左键点击图标"
   },
   "firstClick": {
     "message": "安装或更新后首次点击仍打开设置。"
   },
   "directAction": {
-    "message": "直接按已保存设置整理"
+    "message": "按默认配置整理"
   },
   "manualAction": {
-    "message": "打开手动菜单"
+    "message": "打开自定义整理"
   },
   "toolbarHint": {
-    "message": "一键整理是否同时去重由「去重规则」决定。手动菜单可选排序、去重或都做。"
+    "message": "前三项只整理当前窗口，沿用已保存的范围和规则。「自定义整理…」只打开面板。"
   },
   "restore": {
     "message": "恢复默认设置"
@@ -451,5 +460,32 @@
   },
   "docs": {
     "message": "周会纪要"
+  },
+  "rightClick": {
+    "message": "右键点击图标"
+  },
+  "quickSort": {
+    "message": "仅排序"
+  },
+  "quickDedupe": {
+    "message": "仅去重"
+  },
+  "quickBoth": {
+    "message": "排序且去重"
+  },
+  "quickCustom": {
+    "message": "自定义整理…"
+  },
+  "pickerUnavailable": {
+    "message": "自定义整理未能打开。请在当前窗口重试，或在「其他」中把左键设为「打开自定义整理」。"
+  },
+  "inScope": {
+    "message": "参与整理"
+  },
+  "saveShort": {
+    "message": "保存"
+  },
+  "cancelShort": {
+    "message": "撤销更改"
   }
 }

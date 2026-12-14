@@ -8,6 +8,18 @@
   "actionTitle": {
     "message": "Sort tabs · Super Tab Sorter Next"
   },
+  "appearance": {
+    "message": "Appearance"
+  },
+  "themeAuto": {
+    "message": "System"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
+  },
   "language": {
     "message": "Language"
   },
@@ -33,7 +45,7 @@
     "message": "Remove duplicates in one-click and automatic sorting"
   },
   "dedupeHelp": {
-    "message": "You can still remove duplicates from the manual menu when this is off."
+    "message": "You can still right-click the icon and choose Deduplicate only."
   },
   "groupFrom": {
     "message": "Read from"
@@ -90,7 +102,7 @@
     "message": "Right-click the icon and choose Options to return here. Automatic sorting and one-click cleanup use the last focused window."
   },
   "groupsHelp": {
-    "message": "Turn off a window action in Groups & pins to make it available beside each group or pinned tabs in the manual menu."
+    "message": "Turn off a window action in Groups & pins to run it separately for a group or pinned tabs. Right-click the icon and choose Custom cleanup…"
   },
   "privacy": {
     "message": "Privacy"
@@ -192,7 +204,7 @@
     "message": "Automation"
   },
   "advanced": {
-    "message": "Advanced"
+    "message": "Other"
   },
   "sortingHelp": {
     "message": "Set the default order for one-click and automatic sorting."
@@ -207,10 +219,7 @@
     "message": "Gather tabs by site in tab strip order"
   },
   "methodHint": {
-    "message": "Changing the order in the manual menu affects only your next action."
-  },
-  "menuShortcut": {
-    "message": "Choose what the toolbar icon does ›"
+    "message": "Changing the sort order in Custom cleanup affects one action."
   },
   "withinHelp": {
     "message": "Turn off to sort each site by URL."
@@ -234,7 +243,7 @@
     "message": "Each window, group and pinned area keeps its own copy. The original URLs stay intact."
   },
   "scopeHelp": {
-    "message": "Turn on to include an action in window cleanup. Leave it off to run it separately in the menu."
+    "message": "Include actions in window cleanup or leave them off to run separately in Custom cleanup."
   },
   "withWindow": {
     "message": "With window"
@@ -264,10 +273,10 @@
     "message": "Applies when grouped tabs are sorted with the window."
   },
   "allIncluded": {
-    "message": "All actions are included. Only the window row appears in the menu."
+    "message": "All actions follow the window. Custom cleanup only shows the window row."
   },
   "independent": {
-    "message": "Separate actions appear next to the group or pinned tabs in the manual menu."
+    "message": "Custom cleanup shows available actions next to each group or pinned tabs."
   },
   "autoHelp": {
     "message": "Only the last focused window is organized."
@@ -282,10 +291,10 @@
     "message": "Also runs when a tab’s URL changes."
   },
   "toolbarHelp": {
-    "message": "Choose what happens when you click the toolbar icon."
+    "message": "Choose what a left click on the toolbar icon does. The right-click menu stays available."
   },
   "toolbarAction": {
-    "message": "Toolbar action"
+    "message": "Left-click icon"
   },
   "firstClick": {
     "message": "The first click after installation or an update opens settings."
@@ -294,10 +303,10 @@
     "message": "Use saved settings"
   },
   "manualAction": {
-    "message": "Open manual menu"
+    "message": "Open custom cleanup"
   },
   "toolbarHint": {
-    "message": "One-click sorting uses your duplicate settings. The manual menu offers Sort, Dedup and Both."
+    "message": "The first three actions use the saved rules and scope for this window only. Custom cleanup opens the panel without running an action."
   },
   "restore": {
     "message": "Restore defaults"
@@ -451,5 +460,32 @@
   },
   "docs": {
     "message": "Weekly notes"
+  },
+  "rightClick": {
+    "message": "Right-click icon"
+  },
+  "quickSort": {
+    "message": "Sort only"
+  },
+  "quickDedupe": {
+    "message": "Deduplicate only"
+  },
+  "quickBoth": {
+    "message": "Sort and deduplicate"
+  },
+  "quickCustom": {
+    "message": "Custom cleanup…"
+  },
+  "pickerUnavailable": {
+    "message": "Couldn't open Custom cleanup. Try again in this window or choose Open custom cleanup for left clicks in Other."
+  },
+  "inScope": {
+    "message": "In scope"
+  },
+  "saveShort": {
+    "message": "Save"
+  },
+  "cancelShort": {
+    "message": "Discard changes"
   }
 }
