@@ -16,6 +16,8 @@ and indexed public-suffix lookup.
 full-page settings, independent appearance controls and saved-rule detection.
 2026-12-14 (1.0.2): simplified toolbar menu with saved settings and custom
 cleanup, consistent action labels in English and Chinese.
+2026-12-14 (1.1.0): configurable Chrome New Tab page placement at the end
+of the window or after the current tab, with a live settings preview.
 Copyright (c) 2026 tongsun99, for these modifications. Licensed under GPL-3.0.
 
 This is an independent derivative, not an official release by Peter White.

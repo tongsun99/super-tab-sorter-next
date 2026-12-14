@@ -4,6 +4,12 @@ import {compileDedupeRules, normalizeForDedupe} from './dedupe-rules.js';
 
 export const scopeOf = tab => tab.pinned ? 'pinned' : tab.groupId === -1 ? 'loose' : 'group-' + tab.groupId;
 
+// A pending navigation away from the New Tab page already belongs to its site.
+export function isNewTab(tab) {
+    return !tab.pinned && !(tab.splitViewId >= 0) &&
+        /^chrome:\/\/(?:newtab|new-tab-page(?:-third-party)?)(?:[/?#]|$)/i.test(tab.pendingUrl || tab.url || '');
+}
+
 export function withWindow(key, settings, operation) {
     if (key === 'loose') return true;
     const suffix = key === 'pinned' ? 'PinnedTabs' : 'GroupedTabs';
@@ -84,7 +90,7 @@ function orderPages(pages, settings, domains) {
     });
 }
 
-function sortedTabs(pages, settings, domains) {
+function sortSites(pages, settings, domains) {
     if (!settings.groupSuspendedTabs) return orderPages(pages, settings, domains).map(page => page.tab);
     // 0.1.0 sorts suspended URL wrappers together on the left. In custom
     // mode the left block uses original sites and the right keeps site order.
@@ -95,6 +101,70 @@ function sortedTabs(pages, settings, domains) {
     }
     const regular = settings.sortBy === 'custom' ? {...settings, preserveOrderWithinGroups:true} : settings;
     return [...orderPages(left, settings, domains), ...orderPages(right, regular, domains)].map(page => page.tab);
+}
+
+function sortedTabs(pages, settings, domains, firstNewTab) {
+    if (firstNewTab < 0) return sortSites(pages, settings, domains);
+    // The creation handler put each new tab beside its source. Preserve that
+    // adjacency through subsequent sorts, even after a service-worker restart.
+    const following = new Map(), sites = pages.slice(0, firstNewTab), unanchored = [];
+    for (let i = firstNewTab; i < pages.length; i++) {
+        const page = pages[i];
+        if (!isNewTab(page.tab)) {
+            sites.push(page);
+            continue;
+        }
+        const anchor = settings.newTabPosition === 'afterCurrent' && sites.at(-1)?.tab;
+        if (anchor) {
+            if (!following.has(anchor)) following.set(anchor, []);
+            following.get(anchor).push(page.tab);
+        } else unanchored.push(page.tab);
+    }
+    const ordered = sortSites(sites, settings, domains);
+    if (settings.newTabPosition !== 'afterCurrent') return ordered.concat(unanchored);
+    const result = unanchored;
+    for (const tab of ordered) {
+        result.push(tab);
+        if (following.has(tab)) result.push(...following.get(tab));
+    }
+    return result;
+}
+
+// The ordinary sort fills the existing ungrouped slots. If a group falls
+// between a New Tab page and its destination, only that page may cross it.
+function alignNewTabs(result, position) {
+    const slots = result.target;
+    let next = 0;
+    for (let i = 0; i < slots.length; i++) {
+        const tab = slots[i];
+        if (tab.groupId !== -1) continue;
+        if (!isNewTab(tab)) {
+            next = i + 1;
+            continue;
+        }
+        if (position !== 'afterCurrent') {
+            // New Tab pages already form the suffix of the ungrouped batch.
+            const tail = slots.slice(i);
+            const groups = tail.filter(t => t.groupId !== -1);
+            if (!groups.length) return;
+            const tabs = tail.filter(t => t.groupId === -1);
+            result.slots = slots;
+            result.target = slots.slice(0, i).concat(groups, tabs);
+            result.placements = [{tabs, index:-1}];
+            return;
+        }
+        if (next && next < i) {
+            if (!result.slots) {
+                result.slots = slots;
+                result.target = slots.slice();
+                result.placements = [];
+            }
+            result.target.splice(i, 1);
+            result.target.splice(next, 0, tab);
+            result.placements.push({tabs:[tab], index:next});
+            next++;
+        } else next = i + 1;
+    }
 }
 
 function duplicates(pages, rules) {
@@ -127,7 +197,7 @@ export function plan(snapshot, settings, scope = 'window', action = 'both') {
     }
     const removed = new Set(), pairs = [], domains = new Map();
     const prefix = 'chrome-extension://' + settings.tabSuspenderExtensionId + '/suspended.html#';
-    let total = 0, sortCount = 0, dedupeCount = 0;
+    let total = 0, sortCount = 0, dedupeCount = 0, looseNewTab = false;
     const batches = snapshot.batches.map(batch => {
         const {key, tabs} = batch;
         const applies = op => isWindow ? withWindow(key, settings, op)
@@ -148,7 +218,9 @@ export function plan(snapshot, settings, scope = 'window', action = 'both') {
                 pairs.push([tab.id, keep.id]);
             }
         }
-        const ordered = reorder ? sortedTabs(pages, settings, domains) : tabs;
+        const firstNewTab = sort && action !== 'inspect' ? tabs.findIndex(isNewTab) : -1;
+        if (key === 'loose' && firstNewTab >= 0) looseNewTab = true;
+        const ordered = reorder ? sortedTabs(pages, settings, domains, firstNewTab) : tabs;
         return {...batch, sort, dedupe, matches, ordered};
     });
     if (action === 'inspect') return {batches, removed, pairs, total, sortCount, dedupeCount};
@@ -168,5 +240,9 @@ export function plan(snapshot, settings, scope = 'window', action = 'both') {
         const queues = new Map(batches.map(b => [b.key, survivors(b.ordered).values()]));
         target = survivors(snapshot.tabs).map(tab => queues.get(scopeOf(tab)).next().value);
     }
-    return {batches, target, removed, pairs, total, sortCount, dedupeCount, byName};
+    const result = {batches, target, removed, pairs, total, sortCount, dedupeCount, byName};
+    if (looseNewTab && batches.length > 1 && (!byName || settings.newTabPosition === 'afterCurrent')) {
+        alignNewTabs(result, settings.newTabPosition);
+    }
+    return result;
 }

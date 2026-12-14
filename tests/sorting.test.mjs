@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import psl from '../src/vendor/psl.js';
 import {BILIBILI_HOME_RULE} from '../src/dedupe-rules.js';
-import {actionsFor, batchesFor, plan} from '../src/organizer.js';
+import {actionsFor, batchesFor, isNewTab, plan} from '../src/organizer.js';
 import {defaults, readPreferences} from '../src/preferences.js';
-import {applyPlan} from '../src/tabs.js';
+import {applyPlan, placeNewTab} from '../src/tabs.js';
 
 globalThis.psl = psl; // Browser builds expose this UMD dependency via self.
 const tab = (id, url, title = '', extra = {}) => ({id, url, title, index:id - 1, pinned:false, groupId:-1, ...extra});
@@ -17,6 +17,68 @@ const sort = (tabs, settings={}) => plan(state(tabs), {...defaults, ...settings}
 test('URL sort retains upstream public-suffix and component ordering', () => {
     const tabs = [tab(1,'https://z.co.uk/'), tab(2,'https://mail.a.co.uk/'), tab(3,'https://a.co.uk/z'), tab(4,'https://a.co.uk/a')];
     assert.deepEqual(ids(sort(tabs)), [2,4,3,1]);
+});
+
+test('only Chrome New Tab pages use the special position, until navigation starts', () => {
+    for (const url of ['chrome://newtab/', 'chrome://new-tab-page/', 'chrome://new-tab-page-third-party/']) {
+        assert.ok(isNewTab(tab(1,url)));
+        assert.ok(isNewTab(tab(1,'','',{pendingUrl:url})));
+        assert.ok(!isNewTab(tab(1,url,'',{pinned:true})));
+        assert.ok(!isNewTab(tab(1,url,'',{splitViewId:42})));
+        assert.ok(!isNewTab(tab(1,url,'',{pendingUrl:'https://example.org'})));
+    }
+    for (const url of ['about:blank','https://www.google.com/','https://newtab/','chrome://newtab-other/','chrome://settings/']) {
+        assert.ok(!isNewTab(tab(1,url,'New Tab')));
+    }
+});
+
+test('new tab positions survive all three sort modes and preserve existing deduplication', () => {
+    const tabs=[tab(1,'https://b.com/','B'),tab(2,'chrome://newtab/','A'),tab(3,'chrome://newtab/','A'),
+        tab(4,'https://a.com/','AA'),tab(5,'https://z.com/','Z')];
+    for (const sortBy of ['url','title','custom']) {
+        const prefs={...defaults,sortBy};
+        const sites=sortBy==='custom'?[1,4,5]:[4,1,5];
+        assert.deepEqual(ids(sort(tabs,prefs)),[...sites,2,3]);
+        prefs.newTabPosition='afterCurrent';
+        const next=sites.flatMap(id=>id===1?[1,2,3]:[id]);
+        assert.deepEqual(ids(sort(tabs,prefs)),next);
+        const combined=plan(state(tabs),prefs);
+        assert.deepEqual(combined.pairs,[[2,3]]);
+        assert.deepEqual(ids(combined),next.filter(id=>id!==2));
+        assert.deepEqual(ids(plan(state(tabs),prefs,'window','dedupe')),[1,3,4,5]);
+    }
+    const pending=tab(6,'chrome://newtab/','',{pendingUrl:'https://a.com/'});
+    assert.deepEqual(ids(sort([tabs[0],pending])),[6,1]);
+});
+
+test('new tab position is validated for existing and synced configurations',async () => {
+    for (const [value,expected] of [[undefined,'end'],['other','end'],['end','end'],['afterCurrent','afterCurrent']]) {
+        globalThis.chrome={storage:{sync:{get:async d=>({...d,newTabPosition:value})}}};
+        assert.equal((await readPreferences()).newTabPosition,expected);
+    }
+});
+
+test('current-tab placement respects the pinned boundary and falls back to the opener or recent tab on a cold start', async () => {
+    const blank=tab(8,'chrome://newtab/');
+    const pin=tab(1,'https://p.com/','',{pinned:true});
+    const second=tab(2,'https://q.com/','',{pinned:true});
+    const a=tab(3,'https://a.com/','',{lastAccessed:300});
+    const b=tab(4,'https://b.com/','',{lastAccessed:100});
+    const c=tab(5,'https://c.com/','',{lastAccessed:200});
+    for (const [input,previous,index] of [
+        [[pin,second,a,b,blank],pin.id,2],
+        [[a,b,c,{...blank,openerTabId:b.id}],undefined,2],
+        [[a,b,c,blank],undefined,1],
+        [[blank,a,b,c],b.id,2]
+    ]) {
+        const moves=[];
+        globalThis.chrome={tabs:{
+            async query(){return input.map((t,index)=>({...t,index}));},
+            async move(ids,options){moves.push([ids,options.index]);return [blank];}
+        }};
+        await placeNewTab({id:blank.id,windowId:1},previous,'afterCurrent');
+        assert.deepEqual(moves,[[[blank.id],index]]);
+    }
 });
 
 test('title ordering and fixed-tab exclusion are retained', () => {
@@ -119,6 +181,40 @@ test('leaving groups separate preserves interleaved tab slots and untitled group
     assert.deepEqual(ids(plan(data,{...defaults,sortGroupedTabs:false})),[3,2,1]);
     assert.deepEqual(ids(plan(data,{...defaults,sortGroupsByName:false})),[3,2,1]);
     assert.deepEqual(ids(plan(data,defaults)),[2,3,1]);
+});
+
+test('a New Tab page can cross an excluded group without moving the group or splitting from its source', async () => {
+    const a=tab(1,'https://a.com/'),b=tab(2,'https://b.com/'),c=tab(3,'https://c.com/');
+    const blank=tab(4,'chrome://newtab/'),group=tab(5,'https://d.com/','',{groupId:7});
+    for (const [newTabPosition, initial, expected] of [
+        ['end',[a,blank,group],[a,group,blank]],
+        ['afterCurrent',[b,blank,group,a,c],[a,b,blank,group,c]]
+    ]) {
+        const settings={...defaults,sortGroupedTabs:false,newTabPosition};
+        const data=state(initial), result=plan(data,settings,'window','sort');
+        assert.deepEqual(result.target,expected);
+        assert.deepEqual(plan(data,settings,'window','dedupe').target,initial);
+        const current=[...initial];
+        let calls=0;
+        globalThis.chrome={tabs:{
+            async move(ids,{index}){
+                calls++;
+                assert.ok(!ids.includes(group.id));
+                return ids.map(id=>{
+                    const [item]=current.splice(current.findIndex(t=>t.id===id),1);
+                    current.splice(index===-1?current.length:index++,0,item);
+                    return item;
+                });
+            },
+            async query(){return current.map((tab,index)=>({...tab,index}));}
+        }};
+        await applyPlan(data,result);
+        assert.deepEqual(current,expected);
+        const before=calls;
+        const sorted=state(current);
+        await applyPlan(sorted,plan(sorted,settings,'window','sort'));
+        assert.equal(calls,before);
+    }
 });
 
 test('pin migration only inherits the old toggle when the independent preference is absent',async () => {

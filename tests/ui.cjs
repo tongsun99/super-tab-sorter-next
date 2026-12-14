@@ -60,6 +60,17 @@ const server = http.createServer((request, response) => {
         assert.equal(await page.locator('#autoSortIntervalSeconds').isDisabled(),true);
         assert.ok(await choice('dedupeMode','exact').isChecked());
         assert.equal(await page.locator('#toolbarAction').inputValue(),'direct');
+        const position=page.locator('#newTabPosition');
+        const positionOptions=page.locator('#newTabPosition option');
+        const looseTabs=page.locator('#samples .batch:last-child .sample .truncate');
+        assert.equal(await position.inputValue(),'end');
+        assert.deepEqual(await positionOptions.allTextContents(),['最下方','当前标签页下方']);
+        await looseTabs.last().filter({hasText:'新标签页'}).waitFor();
+        await position.selectOption('afterCurrent');
+        await looseTabs.nth(1).filter({hasText:'新标签页'}).waitFor();
+        assert.deepEqual(await looseTabs.allTextContents(),['GitHub · PR #42','新标签页','MDN · 标签页 API']);
+        await page.locator('#cancel').click();
+        assert.equal(await position.inputValue(),'end');
         const layout=()=>page.locator('form').evaluate(e=>{
             const {x,y,width,height}=e.getBoundingClientRect();
             return [x,y,width,height];
@@ -104,9 +115,15 @@ const server = http.createServer((request, response) => {
         await page.locator('#language').selectOption('en');
         await page.getByRole('heading',{name:'Sorting',exact:true}).waitFor();
         await checkToolbarLabels(['Use saved settings','Custom cleanup']);
+        assert.deepEqual(await positionOptions.allTextContents(),['At the bottom','Below the current tab']);
+        await position.selectOption('afterCurrent');
         assert.equal(await theme.inputValue(),'dark');
         assert.equal(await ink(),darkInk);
         await choice('sortBy','url').check();
+        await looseTabs.nth(1).filter({hasText:'New Tab'}).waitFor();
+        await position.selectOption('end');
+        await looseTabs.last().filter({hasText:'New Tab'}).waitFor();
+        await position.selectOption('afterCurrent');
         assert.equal(await page.locator('#groupFrom').isDisabled(),true);
         await section('automation');
         await page.locator('#autoSortEnabled').check();
@@ -118,6 +135,7 @@ const server = http.createServer((request, response) => {
         await page.reload();
         await page.getByRole('heading',{name:'Sorting',exact:true}).waitFor();
         assert.equal(await page.locator('#language').inputValue(),'en');
+        assert.equal(await position.inputValue(),'afterCurrent');
         assert.equal(await theme.inputValue(),'dark');
         assert.equal(await ink(),darkInk);
         assert.equal(await page.locator('#autoSortIntervalSeconds').inputValue(),'5');
@@ -228,8 +246,10 @@ const server = http.createServer((request, response) => {
         await section('advanced');
         await page.locator('#defaults').click();
         assert.equal(await choice('sortBy','url').isChecked(),true);
+        assert.equal(await position.inputValue(),'end');
         assert.equal(await page.locator('#dedupeTabs').isChecked(),false);
         await page.locator('#cancel').click();
+        assert.equal(await position.inputValue(),'afterCurrent');
         assert.equal(await choice('dedupeMode','regex').isChecked(),true);
         for (const lang of ['en', 'zh_CN']) {
             await page.locator('#language').selectOption(lang);

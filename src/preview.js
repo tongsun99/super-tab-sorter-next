@@ -15,10 +15,11 @@ const sites = {
     figma:['F', '#9258dc', 'figma.com/file/ui'],
     home:['B', '#db5589', 'www.bilibili.com/'],
     feed:['B', '#db5589', 'www.bilibili.com/?spm_id_from=333.1007'],
-    docs:['D', '#3c79d8', 'docs.google.com/meeting']
+    docs:['D', '#3c79d8', 'docs.google.com/meeting'],
+    newTab:['+', '#858991', 'chrome://newtab/']
 };
 
-function sample() {
+function sample(showNewTab) {
     const groups = [
         {id:1, title:t('reading'), color:'purple'},
         {id:2, title:t('development'), color:'blue'},
@@ -28,21 +29,24 @@ function sample() {
     function add(groupId, ...names) {
         for (const name of names) {
             const [letter, color, path] = sites[name];
+            const url = name === 'newTab' ? path : 'https://' + path;
             tabs.push({groupId:Math.max(-1,groupId), pinned:groupId === -2, letter, color,
-                id:tabs.length + 1, title:t(name), index:tabs.length, url:'https://' + path, host:path.split('/')[0]});
+                id:tabs.length + 1, title:t(name), index:tabs.length, url,
+                active:showNewTab && groupId === -1 && name === 'github', host:name === 'newTab' ? 'Chrome' : path.split('/')[0]});
         }
     }
     add(-2, 'mail', 'mail', 'calendar');
     add(1, 'paper', 'paper', 'notes');
     add(2, 'mdn', 'github', 'figma', 'github');
     add(3, 'home', 'feed');
-    add(-1, 'docs', 'github', 'github');
+    if (showNewTab) add(-1, 'github', 'newTab', 'mdn');
+    else add(-1, 'docs', 'github', 'github');
     return {tabs, batches:batchesFor(tabs, groups)};
 }
 
 export function preview(prefs, section) {
     if (field('preview').hidden) return;
-    const data = sample();
+    const data = sample(section === 'sorting');
     const after = field('after').getAttribute('aria-pressed') === 'true';
     const action = section === 'duplicates' ? 'dedupe' :
         section === 'groups' || (section !== 'sorting' && prefs.dedupeTabs) ? 'both' : 'sort';
@@ -67,7 +71,8 @@ export function preview(prefs, section) {
             if (after && result.removed.has(tab.id)) {
                 row.classList.add('removed');
                 row.append(element('small','error',t('close')));
-            } else if (after && kept.has(tab.id)) row.append(element('small','good',t('keep')));
+            } else if (tab.active) row.append(element('small','',t('activeTab')));
+            else if (after && kept.has(tab.id)) row.append(element('small','good',t('keep')));
             else row.append(element('small','host', tab.host));
             items.append(row);
         }

@@ -25,7 +25,7 @@ async function worker(t) {
         contextMenus:{onClicked:event(), async removeAll(){items.length=0;},create(item,cb){items.push(item);cb();}},
         i18n:{getUILanguage:()=>'zh-CN',getMessage:key=>key},
         action:{async setIcon(value){icons.push(value);}},
-        tabs:{onCreated:event(),onUpdated:event(),onRemoved:event(),
+        tabs:{onCreated:event(),onActivated:event(),onUpdated:event(),onRemoved:event(),
             async query({windowId}){queries++;assert.equal(windowId,7);return [];}},
         windows:{async getLastFocused(){return {id:7};}},
         storage:{sync:{
@@ -235,6 +235,46 @@ test('second intervals, minute rounding, and unchanged alarm deadlines',async t=
     await configure({language:'zh_CN'});
     assert.deepEqual(intervals,[5000,59000]);
     assert.deepEqual(alarms,[1,2,60]);
+});
+
+test('New Tab placement remembers the source window before activation, including a delayed URL',async t=>{
+    const {chrome,configure,timers}=await worker(t);
+    await configure({newTabPosition:'afterCurrent',autoSortEnabled:false});
+    const moves=[];
+    const tabs=[1,2,3,4].map((id,index)=>({index,id,windowId:42,groupId:-1,url:'https://example.org/'+id}));
+    const created=tabs[3];
+    chrome.tabs.query=async ({windowId})=>{assert.equal(windowId,42);return tabs;};
+    chrome.tabs.move=async (ids,{index})=>{moves.push([ids,index]);return [created];};
+    chrome.tabs.onActivated.emit({windowId:42,tabId:1});
+    chrome.tabs.onActivated.emit({windowId:7,tabId:99});
+    chrome.tabs.onCreated.emit({...created,url:''});
+    chrome.tabs.onActivated.emit({windowId:42,tabId:4});
+    created.url='chrome://newtab/';
+    chrome.tabs.onUpdated.emit(created.id,{url:created.url},created);
+    chrome.tabs.onUpdated.emit(created.id,{url:created.url},created);
+    await tick();
+    assert.deepEqual([...timers.values()],[50]);
+    await [...timers.keys()][0]();
+    assert.deepEqual(moves,[[[4],1]]);
+});
+
+test('ordinary sites take no positioning calls and stale, pinned or already placed New Tab pages are left alone',async t=>{
+    const {chrome,timers}=await worker(t);
+    const blank={id:4,windowId:42,groupId:-1,index:0,url:'chrome://newtab/'};
+    const other={...blank,id:2,index:1,url:'https://example.org/'};
+    let calls=0;
+    chrome.tabs.move=async()=>{calls++;};
+    chrome.tabs.onCreated.emit(other);
+    await tick();
+    assert.equal(timers.size,0);
+    for (const current of [[],[blank],[{...blank,pinned:true},other],[{...blank,pendingUrl:'https://a.com/'},other]]) {
+        chrome.tabs.query=async()=>current;
+        chrome.tabs.onCreated.emit(blank);
+        const fn=[...timers.keys()][0];
+        timers.clear();
+        await fn();
+    }
+    assert.equal(calls,0);
 });
 
 test('URL updates and close events respect individual switches, batching a burst into one pass',async t=>{

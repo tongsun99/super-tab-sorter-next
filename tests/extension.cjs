@@ -22,6 +22,89 @@ async function until(page, predicate, argument) {
     }
     throw new Error('Timed out waiting for native tab operations');
 }
+
+async function checkNewTabPositions(page, origin) {
+    const fixture=await page.evaluate(async origin=>{
+        await chrome.storage.sync.set({newTabPosition:'end',autoSortEnabled:false,sortBy:'title',dedupeTabs:false});
+        const win=await chrome.windows.create({url:origin+'/?title=C',focused:true});
+        const windowId=win.id, c=win.tabs[0].id;
+        const add=async title=>(await chrome.tabs.create({windowId,active:false,url:origin+'/?title='+title})).id;
+        const a=await add('A'),b=await add('B');
+        const group=await chrome.tabs.group({createProperties:{windowId},tabIds:[c,a]});
+        return {windowId,a,b,c,group,origin};
+    },origin);
+    const {windowId,a,b,c,group}=fixture;
+    const layout=()=>page.evaluate(async windowId=>(await chrome.tabs.query({windowId})).map(t=>t.id),windowId);
+    await until(page,async windowId=>(await chrome.tabs.query({windowId})).every(t=>t.status==='complete'),windowId);
+    // Create a real Chrome New Tab between two grouped tabs with automation off.
+    const first=await page.evaluate(async ({windowId,group})=>{
+        const t=await chrome.tabs.create({windowId,index:1,active:true});
+        if(t.groupId!==group)await chrome.tabs.group({groupId:group,tabIds:t.id});
+        return t.id;
+    },fixture);
+    await until(page,async id=>{
+        const t=await chrome.tabs.get(id);
+        return t.active && t.index===3 && t.groupId===-1;
+    },first);
+    assert.deepEqual(await layout(),[c,a,b,first]);
+    const next=await page.evaluate(async ({windowId,c,first})=>{
+        await chrome.tabs.remove(first);
+        await chrome.storage.sync.set({newTabPosition:'afterCurrent'});
+        await chrome.tabs.update(c,{active:true});
+        return (await chrome.tabs.create({windowId,active:true})).id;
+    },{...fixture,first});
+    await until(page,async ({next,group})=>{
+        const t=await chrome.tabs.get(next);
+        return t.index===1 && t.groupId===group && t.active;
+    },{next,group});
+    assert.deepEqual(await layout(),[c,next,a,b]);
+    const blank=await page.evaluate(async ({windowId,c,a,next})=>{
+        await chrome.tabs.remove(next);
+        await chrome.tabs.ungroup([c,a]);
+        await chrome.tabs.update(a,{active:true});
+        await chrome.storage.sync.set({autoSortEnabled:true,autoSortOnTabCreate:true,autoSortOnTabClose:false});
+        return (await chrome.tabs.create({windowId,active:true})).id;
+    },{...fixture,next});
+    // Waiting for C to move proves the automatic pass actually ran.
+    await until(page,async c=>(await chrome.tabs.get(c)).index===3,c);
+    assert.deepEqual(await layout(),[a,blank,b,c]);
+    await page.evaluate(({blank,origin})=>chrome.tabs.update(blank,{url:origin+'/?title=Z'}),{blank,origin});
+    await until(page,async id=>(await chrome.tabs.get(id)).index===3,blank);
+    assert.deepEqual(await layout(),[a,b,c,blank]);
+    const last=await page.evaluate(async windowId=>{
+        await chrome.storage.sync.set({newTabPosition:'end',sortBy:'url'});
+        return (await chrome.tabs.create({windowId,index:0,active:false})).id;
+    },windowId);
+    await until(page,async id=>(await chrome.tabs.get(id)).index===4,last);
+    await page.evaluate(()=>chrome.runtime.sendMessage({type:'click_event'}));
+    assert.deepEqual(await layout(),[a,b,c,blank,last]);
+    // With an excluded group at the end of the strip, ordinary loose slots
+    // cannot reach the bottom. A window sort may move the New Tab page past it.
+    const trailing=await page.evaluate(async ({windowId,c,blank})=>{
+        await chrome.storage.sync.set({autoSortEnabled:false,sortGroupedTabs:false});
+        const groupId=await chrome.tabs.group({createProperties:{windowId},tabIds:[c,blank]});
+        await chrome.tabGroups.move(groupId,{index:-1});
+        return groupId;
+    },{windowId,c,blank});
+    assert.deepEqual(await layout(),[a,b,last,c,blank]);
+    await page.evaluate(()=>chrome.runtime.sendMessage({type:'click_event'}));
+    assert.deepEqual(await layout(),[a,b,c,blank,last]);
+    const atEdge=await page.evaluate(async ({last,windowId,trailing})=>{
+        await chrome.tabs.remove(last);
+        const t=await chrome.tabs.create({windowId,active:true});
+        await chrome.tabs.group({groupId:trailing,tabIds:t.id});
+        return t.id;
+    },{last,windowId,trailing});
+    await until(page,async id=>(await chrome.tabs.get(id)).groupId===-1,atEdge);
+    assert.deepEqual(await layout(),[a,b,c,blank,atEdge]);
+    assert.deepEqual(await page.evaluate(async groupId=>(await chrome.tabs.query({groupId})).map(t=>t.id),trailing),[c,blank]);
+    await page.evaluate(async windowId=>{
+        await chrome.storage.sync.set({autoSortEnabled:false,autoSortOnTabClose:true});
+        await chrome.windows.remove(windowId);
+    },windowId);
+    console.log('Native Chrome New Tab checks passed: absolute end, below the current tab, groups, automatic ordering and navigation.');
+}
+
 (async()=>{
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const origin=`http://127.0.0.1:${server.address().port}`;
@@ -308,6 +391,7 @@ async function until(page, predicate, argument) {
     assert.deepEqual(grouped(now,work),[work.ids[3],work.ids[4],work.ids[2],work.ids[0]]);
     assert.deepEqual(await page.evaluate(async f=>(await chrome.tabs.query({windowId:f.windowId})).map(t=>t.id),fixture),regexResultIds);
     console.log('Passed native manual menu, independent actions, statuses, preview, stale-closure protection, interleaved groups, pins and other-window isolation.');
+    await checkNewTabPositions(page,origin);
     assert.deepEqual(errors,[]);
     console.log('Native extension checks passed: install/manifest, toolbar icon decoding/republication, real sync storage and language reload, title sorting, newest-ID deduplication, pinned exclusion, group preservation, automatic regex deduplication.');
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{

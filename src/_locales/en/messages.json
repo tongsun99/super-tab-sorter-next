@@ -29,6 +29,24 @@
   "sorting": {
     "message": "Sorting"
   },
+  "newTabPosition": {
+    "message": "New tab position"
+  },
+  "positionEnd": {
+    "message": "At the bottom"
+  },
+  "positionAfterCurrent": {
+    "message": "Below the current tab"
+  },
+  "positionEndHelp": {
+    "message": "Keep Chrome’s New Tab page last in the window, outside tab groups. Sort normally once a site opens."
+  },
+  "positionAfterHelp": {
+    "message": "Keep Chrome’s New Tab page next to the tab you were viewing. Sort normally once a site opens."
+  },
+  "newTab": {
+    "message": "New Tab"
+  },
   "sortUrl": {
     "message": "By URL"
   },

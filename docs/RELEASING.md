@@ -1,8 +1,16 @@
 # 发布准备 / Release preparation
 
-当前版本为 `1.0.2`。打包及测试使用 `src/manifest.json` 中的版本。发布前同步更新 `src/SOURCE.html` 和商店说明中的源码链接。
+当前版本为 `1.1.0`。打包及测试使用 `src/manifest.json` 中的版本。发布前同步更新 `src/SOURCE.html` 和商店说明中的源码链接。
 
 Packaging and tests read the version from `src/manifest.json`. Update the matching tag links in `src/SOURCE.html` and the store description for each release.
+
+## 1.1.0 · 2026-12-14
+
+- 「排序规则」新增「新标签页位置」，可在实时预览中比较「最下方」和「当前标签页下方」。
+- 默认把 Chrome 自带的新标签页放到窗口末尾。若在标签组内新建，仅将新页移出组。选择「当前标签页下方」时，新页紧跟刚才浏览的标签页。
+- 关闭自动整理时位置设置仍然生效。打开具体网站后恢复正常排序。原有设置保留，扩展权限不变。
+
+Under **Sorting**, choose where Chrome’s New Tab page opens and preview both positions. **At the bottom** (default) places the new tab last in the window, outside any tab group. **Below the current tab** places it after the page you were viewing. Placement works even when automatic cleanup is off. Regular sorting resumes after navigation. Existing preferences and permissions are unchanged.
 
 ## 1.0.2 · 2026-12-14
 
@@ -41,11 +49,11 @@ Set `STSN_EXTENSION_PATH` to an absolute path to test an extracted store package
 ## 上架前 / Before submission
 
 - 准备 Chrome Web Store 开发者账号并开启两步验证。Register a developer account with 2-Step Verification.
-- 源码仓库为 https://github.com/tongsun99/super-tab-sorter-next 。公开本次发布的完整源码，为此版本建立 `v1.0.2` tag，并在商店说明中链接对应版本源码下载。不要链接未包含本次改动的旧版本。Publish the exact corresponding source, including scripts and dependency sources, tag the release, and link its download in the listing.
+- 源码仓库为 https://github.com/tongsun99/super-tab-sorter-next 。公开本次发布的完整源码，为此版本建立 `v1.1.0` tag，并在商店说明中链接对应版本源码下载。不要链接未包含本次改动的旧版本。Publish the exact corresponding source, including scripts and dependency sources, tag the release, and link its download in the listing.
 - 隐私政策网址为 https://github.com/tongsun99/super-tab-sorter-next/blob/master/PRIVACY.md 。公开仓库后检查该链接无需登录即可访问，再填入商店隐私政策字段。Verify that the policy is publicly accessible without signing in and enter its URL in the dashboard.
 - 添加本版本的实际截图（例如 1280×800）及图标；不要沿用原版的商店链接、评价、安装量或作者身份。Add actual screenshots and use Next's identity.
 - 使用下方的单一用途、权限说明和双语描述。按实际行为填写隐私披露：扩展会在本地访问网址、标题等浏览活动，不向开发者传输；偏好通过 Chrome 同步。不能因为不上传数据就忽略访问数据的披露。Complete privacy disclosures based on local access and Chrome preference sync.
-- 上传 `dist/super-tab-sorter-next-v1.0.2.zip`，不要上传源码包。提交审核不代表保证获批。Upload the store archive, not the source archive; approval is subject to review.
+- 上传 `dist/super-tab-sorter-next-v1.1.0.zip`，不要上传源码包。提交审核不代表保证获批。Upload the store archive, not the source archive; approval is subject to review.
 
 商店字段及素材清单见 [STORE_LISTING.md](STORE_LISTING.md)。正式公开仓库、接受开发者协议、付款以及提交审核／发布的最终确认由发布者手动完成。
 

@@ -29,6 +29,24 @@
   "sorting": {
     "message": "排序规则"
   },
+  "newTabPosition": {
+    "message": "新标签页位置"
+  },
+  "positionEnd": {
+    "message": "最下方"
+  },
+  "positionAfterCurrent": {
+    "message": "当前标签页下方"
+  },
+  "positionEndHelp": {
+    "message": "新标签页放在窗口末尾，自动移出标签组。打开网站后正常排序。"
+  },
+  "positionAfterHelp": {
+    "message": "新标签页紧跟刚才浏览的页面。打开网站后正常排序。"
+  },
+  "newTab": {
+    "message": "新标签页"
+  },
   "sortUrl": {
     "message": "按网址"
   },

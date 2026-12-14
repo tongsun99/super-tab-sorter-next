@@ -2,8 +2,8 @@
 // Modified by tongsun99, 2026-02-20, 2026-10-21 and 2026-12-14.
 import './vendor/psl.js';
 import {readPreferences} from './preferences.js';
-import {actionsFor, plan} from './organizer.js';
-import {readWindow, applyPlan} from './tabs.js';
+import {actionsFor, isNewTab, plan} from './organizer.js';
+import {readWindow, applyPlan, placeNewTab} from './tabs.js';
 import {installToolbarMenu, handleToolbarMenu} from './toolbar.js';
 
 const alarmName = 'autoSortTimer';
@@ -92,11 +92,33 @@ async function schedule(trigger) {
     clearTimeout(pending);
     pending = setTimeout(runAuto, 1000);
 }
-chrome.tabs.onCreated.addListener(() => schedule('autoSortOnTabCreate'));
-chrome.tabs.onUpdated.addListener((id, info) => {
-    if (info.url) schedule('autoSortOnTabCreate');
+// Remember just the active ID in each window. A foreground New Tab becomes
+// active itself before an asynchronous query can return its predecessor.
+const activeTabs = new Map();
+const awaitingUrl = new Map();
+chrome.tabs.onActivated.addListener(({windowId, tabId}) => activeTabs.set(windowId, tabId));
+function positionNewTab(tab, previousId) {
+    if (!isNewTab(tab)) return;
+    // Chrome can attach a new tab to a group just after onCreated.
+    setTimeout(() => enqueue(async () => placeNewTab(tab, previousId, (await settings).newTabPosition)), 50);
+}
+chrome.tabs.onCreated.addListener(tab => {
+    const previousId = activeTabs.get(tab.windowId);
+    if (tab.pendingUrl || tab.url) positionNewTab(tab, previousId);
+    else if (Number.isInteger(tab.id)) awaitingUrl.set(tab.id, previousId);
+    schedule('autoSortOnTabCreate');
 });
-chrome.tabs.onRemoved.addListener(id => {
+chrome.tabs.onUpdated.addListener((id, info, tab) => {
+    if (!info.url) return;
+    if (awaitingUrl.has(id)) {
+        positionNewTab(tab, awaitingUrl.get(id));
+        awaitingUrl.delete(id);
+    }
+    schedule('autoSortOnTabCreate');
+});
+chrome.tabs.onRemoved.addListener((id, {windowId} = {}) => {
+    awaitingUrl.delete(id);
+    if (activeTabs.get(windowId) === id) activeTabs.delete(windowId);
     if (!closing.delete(id)) schedule('autoSortOnTabClose');
 });
 chrome.alarms.onAlarm.addListener(alarm => {

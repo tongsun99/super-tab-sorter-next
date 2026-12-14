@@ -26,6 +26,15 @@
 
 设置页铺满标签页。外观和语言独立设置。外观可跟随系统或固定为浅色、深色，保存后也会应用到自定义整理面板。原生右键菜单的外观由浏览器控制。
 
+### 新标签页位置
+
+在「排序规则」中设置 Chrome 自带的新标签页位置。即使关闭自动整理，打开新标签页时也会生效。
+
+- **最下方**（默认）将新页放到当前窗口末尾。如果新页建在标签组中，仅将新页移出组。
+- **当前标签页下方** 将新页放到刚才浏览的页面后面。当前页在标签组内时，新页跟随该组。当前页已固定时，新页放在固定页区域之后。
+
+使用横向标签栏时，这两个位置对应最右侧和当前标签页右侧。新标签页打开网站后，会按原有排序规则参与整理。通过链接直接打开的网站沿用原有规则。
+
 ### 自定义整理
 
 - 「排序」保留所有页面。「去重」仅关闭较早打开的副本，保留其余页面的原顺序。「都做」同时执行两项操作。
@@ -67,6 +76,15 @@ Right-clicking the icon offers two actions regardless of your left-click prefere
 - **Custom cleanup** opens a panel under the icon and lets you choose a scope and action. If the panel fails to appear, the extension retries once in the same window. If both attempts fail, hover over the temporary exclamation mark on the icon for help.
 
 Appearance and language are independent. Select **System**, **Light** or **Dark** for the settings tab and custom panel. Chrome controls the appearance of its own context menu.
+
+### New tab position
+
+Choose where Chrome’s New Tab page opens under **Sorting → New tab position**. This works even when automatic cleanup is off.
+
+- **At the bottom** (default) places the new tab last in its window. If created inside a group, only the new tab leaves the group.
+- **Below the current tab** places the new tab after the tab you were viewing, within the same group where applicable. If the current tab is pinned, the new tab follows the pinned area.
+
+With horizontal tabs, these positions correspond to the far right and immediately to the right of the current tab. Once you navigate to a site, regular sorting rules apply. Tabs opened directly to websites keep their usual sorting behavior.
 
 ### Custom cleanup
 

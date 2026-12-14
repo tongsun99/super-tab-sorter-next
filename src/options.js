@@ -90,6 +90,7 @@ function update(message) {
     save.disabled = field('cancel').disabled = saving || !dirty;
     showStatus(message || (dirty ? 'dirty' : 'synced'));
     field('custom-options').disabled = field('custom-options').hidden = prefs.sortBy !== 'custom';
+    field('position-help').textContent = t(prefs.newTabPosition === 'end' ? 'positionEndHelp' : 'positionAfterHelp');
     field('regex-options').disabled = field('regex-options').hidden = prefs.dedupeMode !== 'regex';
     field('auto-options').disabled = !prefs.autoSortEnabled;
     field('sortGroupsByName').disabled = !prefs.sortGroupedTabs;

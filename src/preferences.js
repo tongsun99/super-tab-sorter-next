@@ -1,6 +1,6 @@
 // Super Tab Sorter Next, tongsun99, 2026-12-14. GPL-3.0.
 export const defaults = {
-    sortBy: 'url', groupFrom: 'leftToRight', preserveOrderWithinGroups: true,
+    sortBy: 'url', newTabPosition: 'end', groupFrom: 'leftToRight', preserveOrderWithinGroups: true,
     groupSuspendedTabs: false, tabSuspenderExtensionId: 'noogafoofpebimajpfpamcfhoaifemoa',
     sortGroupedTabs: true, dedupeGroupedTabs: true, sortGroupsByName: true,
     sortPinnedTabs: false, dedupePinnedTabs: false,
@@ -13,7 +13,7 @@ export const defaults = {
 const choices = {
     language: ['auto', 'en', 'zh_CN'], theme: ['auto', 'light', 'dark'], sortBy: ['url', 'title', 'custom'],
     groupFrom: ['leftToRight', 'rightToLeft'], dedupeMode: ['exact', 'regex'],
-    toolbarAction: ['direct', 'menu']
+    toolbarAction: ['direct', 'menu'], newTabPosition: ['end', 'afterCurrent']
 };
 
 export async function readPreferences(includeInstallFlags = false) {

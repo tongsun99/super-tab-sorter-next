@@ -1,5 +1,5 @@
 // Browser I/O for Super Tab Sorter Next, tongsun99, 2026-12-14. GPL-3.0.
-import {batchesFor, scopeOf} from './organizer.js';
+import {batchesFor, isNewTab, scopeOf} from './organizer.js';
 
 async function readTabs(windowId) {
     const tabs = await chrome.tabs.query({windowId});
@@ -27,6 +27,44 @@ async function moveBlock(tabs, index) {
     if (!detached.length) return;
     if (groupId === -1) await chrome.tabs.ungroup(detached);
     else await chrome.tabs.group({groupId, tabIds:detached});
+}
+
+function previousTab(tabs, created, previousId) {
+    // The worker may have been asleep when the source tab was activated.
+    let active, opener, recent;
+    for (const tab of tabs) {
+        if (tab.id === created.id) continue;
+        if (tab.id === previousId) return tab;
+        if (tab.active) active = tab;
+        if (tab.id === created.openerTabId) opener = tab;
+        if (tab.lastAccessed > (recent?.lastAccessed || 0)) recent = tab;
+    }
+    return active || opener || recent;
+}
+
+export async function placeNewTab({id, windowId}, previousId, position) {
+    // Recheck the originating window after creation. The tab might already
+    // have navigated, been pinned, joined a group or moved to another window.
+    const tabs = await readTabs(windowId);
+    const tab = tabs.find(item => item.id === id);
+    if (!tab || !isNewTab(tab)) return;
+    const source = position === 'afterCurrent' && previousTab(tabs, tab, previousId);
+    let index = tabs.length - 1, groupId = -1;
+    if (source) {
+        // An ordinary tab cannot split the pinned area or a split view.
+        let last = source.index;
+        if (source.pinned) {
+            while (tabs[last + 1]?.pinned) last++;
+        } else {
+            groupId = source.groupId;
+            if (source.splitViewId >= 0) {
+                while (tabs[last + 1]?.splitViewId === source.splitViewId) last++;
+            }
+        }
+        index = last + (tab.index < last ? 0 : 1);
+    }
+    if (index === tab.index && tab.groupId === groupId) return;
+    await moveBlock([{...tab, groupId}], index);
 }
 
 async function orderBlock(current, target, first, end) {
@@ -65,14 +103,15 @@ async function orderLooseSlots(current, target, slots) {
 
 export async function applyPlan(snapshot, result) {
     const {windowId} = snapshot;
-    const {target, removed, byName} = result;
+    const {removed, byName} = result;
+    const target = result.slots || result.target;
     const current = snapshot.tabs.filter(tab => !removed.has(tab.id));
     if (removed.size) {
         await chrome.tabs.remove([...removed]);
         const fresh = await readTabs(windowId);
         if (!sameLayout(fresh, current)) throw new Error('Tabs changed during removal');
     }
-    if (sameLayout(current, target)) return;
+    if (sameLayout(current, result.target)) return;
     if (byName) {
         // Place whole groups first. Never dissolve a group to sort its members.
         let offset = current.filter(tab => tab.pinned).length;
@@ -105,5 +144,6 @@ export async function applyPlan(snapshot, result) {
         if (end - loose[0] === loose.length) await orderBlock(current, target, loose[0], end);
         else await orderLooseSlots(current, target, loose);
     }
-    if (!sameLayout(await readTabs(windowId), target)) throw new Error('Could not verify tab order');
+    for (const {tabs,index} of result.placements || []) await moveBlock(tabs, index);
+    if (!sameLayout(await readTabs(windowId), result.target)) throw new Error('Could not verify tab order');
 }

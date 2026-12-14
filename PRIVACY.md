@@ -8,7 +8,7 @@ Super Tab Sorter Next · Updated / 更新日期：2026-12-14
 
 设置预览使用本地示例。「自定义整理」中的重复页预览在浏览器内临时计算，不会写入同步存储。扩展只在工具栏图标的右键菜单中添加操作项。
 
-偏好设置（工具栏行为、标签组与固定页范围、排序设置、你填写的正则去重规则、自动整理、休眠扩展 ID、外观、语言及安装版本标记）通过 `chrome.storage.sync` 保存。如果启用了 Chrome 同步，Chrome 可能通过你的 Google 账号在设备间同步这些设置，由 Google 的隐私政策管理。扩展从打开的标签页读取的网址和标题不写入同步存储。你自行填写在规则中的内容作为偏好设置同步。
+偏好设置（工具栏行为、标签组与固定页范围、排序设置、新标签页位置、你填写的正则去重规则、自动整理、休眠扩展 ID、外观、语言及安装版本标记）通过 `chrome.storage.sync` 保存。如果启用了 Chrome 同步，Chrome 可能通过你的 Google 账号在设备间同步这些设置，由 Google 的隐私政策管理。扩展从打开的标签页读取的网址和标题不写入同步存储。你自行填写在规则中的内容作为偏好设置同步。
 
 扩展没有分析统计、广告、追踪器或远程执行代码。致谢中的外部链接仅在你主动点击时打开，目标网站适用其自身的隐私政策。
 
@@ -24,7 +24,7 @@ The extension reads open-tab URLs, titles, IDs, pinned status, and tab-group inf
 
 The settings preview uses local sample data. Custom cleanup computes duplicate previews in memory and never writes them to sync storage. The extension adds context menu items only to its own toolbar icon.
 
-Preferences (toolbar action, group and pinned-tab scope, sorting settings, user-entered regex deduplication rules, automatic cleanup, suspender extension ID, appearance, language, and installation/version flags) are stored using `chrome.storage.sync`. If Chrome sync is enabled, Chrome may synchronize these settings across devices through your Google account, subject to Google's privacy policy. URLs and titles read from open tabs are not written to sync storage. Content you enter into rules is synchronized as part of your preferences.
+Preferences (toolbar action, group and pinned-tab scope, sorting settings, new tab position, user-entered regex deduplication rules, automatic cleanup, suspender extension ID, appearance, language, and installation/version flags) are stored using `chrome.storage.sync`. If Chrome sync is enabled, Chrome may synchronize these settings across devices through your Google account, subject to Google's privacy policy. URLs and titles read from open tabs are not written to sync storage. Content you enter into rules is synchronized as part of your preferences.
 
 There are no analytics, ads, trackers, or remotely executed code. External attribution links open only when you click them; the destination's own privacy policy applies.
 
