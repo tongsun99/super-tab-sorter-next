@@ -1,6 +1,6 @@
-# Chrome Web Store listing · v1.1.0
+# Chrome Web Store listing · v1.2.0
 
-Draft for version 1.1.0, prepared 2026-12-14.
+Draft for version 1.2.0, prepared 2026-12-20.
 
 ## Links and package
 
@@ -10,8 +10,8 @@ Draft for version 1.1.0, prepared 2026-12-14.
 - Homepage: https://github.com/tongsun99/super-tab-sorter-next
 - Support: https://github.com/tongsun99/super-tab-sorter-next/issues
 - Privacy policy: https://github.com/tongsun99/super-tab-sorter-next/blob/master/PRIVACY.md
-- Exact v1.1.0 source: https://github.com/tongsun99/super-tab-sorter-next/archive/refs/tags/v1.1.0.zip
-- Package: `dist/super-tab-sorter-next-v1.1.0.zip`
+- Exact v1.2.0 source: https://github.com/tongsun99/super-tab-sorter-next/archive/refs/tags/v1.2.0.zip
+- Package: `dist/super-tab-sorter-next-v1.2.0.zip`
 - Icon: `dist/store-assets/icon-128.png`
 - Small promotional tile: `dist/store-assets/promo-440x280.png`
 - Marquee promotional tile: `dist/store-assets/promo-1400x560.png` (1400 × 560)
@@ -27,6 +27,7 @@ Super Tab Sorter Next organizes tabs in your current window while preserving nat
 
 • Right-click the icon and choose Use saved settings to organize this window immediately or Custom cleanup to choose a scope and action. In the panel, click a duplicate count to preview which tabs would close. Gray checks mark automatic actions and green checks confirm manual ones.
 • In Groups & pins, choose which actions run with the window. Turn an action off to run it separately for a single group or pinned tabs.
+• Choose whether whole groups stay in place, move to the top/left, or move to the bottom/right. Order groups by title or by oldest/newest creation time. Group placement is independent from sorting tabs inside each group.
 • Choose where Chrome’s New Tab page opens. “At the bottom” places it last in the window, outside groups. “Below the current tab” keeps it next to the tab you were viewing. Sites sort normally after navigation.
 • Sort by website address or page title. Site order follows the existing order of website hosts, read from left to right or right to left.
 • Optionally close duplicate tabs, keeping the newest tab by tab ID. Choose exact URL matching or your own regular-expression rules, with a preview to test rules before using them.
@@ -36,12 +37,12 @@ Super Tab Sorter Next organizes tabs in your current window while preserving nat
 
 Privacy: Open-tab URLs, titles, and group information are processed inside your browser and are not sent to the developer. Preferences, including user-entered regex rules, use Chrome storage sync. No analytics, ads, trackers, or remotely executed code.
 
-Timing: Short sorting intervals may be delayed when the extension's background worker sleeps. Intervals of 60 seconds or more round up to whole minutes.
+Timing: Tab and group events are batched and sorted after about 100 milliseconds. The 0.1-second default is used for event debounce, while periodic background sorting starts at 1 second. Background-worker suspension can delay either path.
 
 An independently maintained GPL v3 derivative of Peter White's Super Tab Sorter and Simple Tab Sorter.
 
 Source: https://github.com/tongsun99/super-tab-sorter-next
-Source for this version: https://github.com/tongsun99/super-tab-sorter-next/archive/refs/tags/v1.1.0.zip
+Source for this version: https://github.com/tongsun99/super-tab-sorter-next/archive/refs/tags/v1.2.0.zip
 Privacy: https://github.com/tongsun99/super-tab-sorter-next/blob/master/PRIVACY.md
 Support: https://github.com/tongsun99/super-tab-sorter-next/issues
 
@@ -51,6 +52,7 @@ Super Tab Sorter Next 帮你整理当前窗口的标签页，保留浏览器原�
 
 • 右键点击图标可选择「按默认配置整理」或「自定义整理」。前者立即整理当前窗口，后者打开面板，供你选择范围和操作。点击重复数量可预览要关闭和保留的页面。灰勾代表自动整理，绿勾代表手动操作成功。
 • 在「标签组与固定页」中分别设置哪些操作随窗口执行。关闭某项后，可在「自定义整理」面板中对单个标签组或固定页单独执行。
+• 可选择标签页组保持原位、放在最上方／最左侧或最下方／最右侧，也可按标题或最早／最新创建时间排序。组间位置和组内标签页排序分别控制。
 • 在「排序规则」中选择新标签页位置。Chrome 自带的新标签页默认放在窗口最下方，必要时自动移出标签组。也可选「当前标签页下方」。打开网站后按正常规则排序。
 • 按网址或页面标题排序。「沿用网站顺序」会按网站在标签栏中的出现顺序聚拢同站页面，支持从左到右或从右到左。
 • 可选关闭重复标签页，按标签 ID 保留最新页面。支持精确网址匹配或自定义正则表达式，并可先预览规则效果。
@@ -60,12 +62,12 @@ Super Tab Sorter Next 帮你整理当前窗口的标签页，保留浏览器原�
 
 隐私：打开的标签页网址、标题和分组信息仅在浏览器内处理，不向开发者发送。偏好设置（包括你填写的正则去重规则）通过 Chrome 同步存储保存。没有分析统计、广告、追踪器或远程执行代码。
 
-后台休眠可能导致短间隔的自动整理延迟。60 秒及以上的间隔向上取整到整分钟。
+标签页和标签组事件会在约 100 毫秒后批量自动整理。0.1 秒默认值用于事件防抖，周期性后台整理从 1 秒开始，后台休眠可能导致两种路径延迟。
 
 本项目是基于 Peter White 的 Super Tab Sorter / Simple Tab Sorter 独立维护的 GPL v3 开源衍生版本。
 
 源码：https://github.com/tongsun99/super-tab-sorter-next
-本版本源码：https://github.com/tongsun99/super-tab-sorter-next/archive/refs/tags/v1.1.0.zip
+本版本源码：https://github.com/tongsun99/super-tab-sorter-next/archive/refs/tags/v1.2.0.zip
 隐私政策：https://github.com/tongsun99/super-tab-sorter-next/blob/master/PRIVACY.md
 问题反馈：https://github.com/tongsun99/super-tab-sorter-next/issues
 

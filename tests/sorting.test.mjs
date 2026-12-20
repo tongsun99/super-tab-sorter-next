@@ -58,6 +58,59 @@ test('new tab position is validated for existing and synced configurations',asyn
     }
 });
 
+test('the old 300-second default migrates once while an explicit later choice remains',async () => {
+    const stored={autoSortIntervalSeconds:300};
+    const writes=[];
+    globalThis.chrome={storage:{sync:{
+        get:async d=>({...d,...stored}),
+        set:async values=>{writes.push(values);Object.assign(stored,values);}
+    }}};
+    assert.equal((await readPreferences()).autoSortIntervalSeconds,0.1);
+    assert.deepEqual(writes,[{autoSortIntervalSeconds:0.1,autoSortIntervalDefaultUpdated:true}]);
+    stored.autoSortIntervalSeconds=300;
+    assert.equal((await readPreferences()).autoSortIntervalSeconds,300);
+});
+
+test('New Tab placement respects the group boundary even if Chrome opens the tab outside it', async () => {
+    const a=tab(1,'https://a.com/','',{groupId:7}), b=tab(2,'https://b.com/','',{groupId:7});
+    const other=tab(3,'https://c.com/','',{groupId:8}), loose=tab(4,'https://d.com/');
+    const blank=tab(5,'chrome://newtab/'), inside={...blank,groupId:7};
+    for (const [position,input,source,index,groupId] of [
+        ['end',[a,inside,b,other,loose],loose,2,7],
+        ['end',[a,b,inside,other,loose],a,null,7],
+        ['end',[a,b,other,loose,blank],a,2,7],
+        ['end',[blank,a,b,other,loose],b,2,7],
+        ['end',[a,b,blank,loose],a,2,7],
+        ['end',[loose,blank,a,b,other],loose,4,-1],
+        ['afterCurrent',[a,b,other,loose,blank],a,1,7],
+        ['afterCurrent',[a,b,other,loose,blank],b,2,7],
+        ['afterCurrent',[loose,a,b,other,blank],loose,1,-1]
+    ]) {
+        const moves=[], groups=[];
+        globalThis.chrome={tabs:{
+            async query(){return input.map((t,index)=>({...t,index}));},
+            async move(ids,options){moves.push([ids,options.index]);return [blank];},
+            async group(options){groups.push(options);}
+        }};
+        await placeNewTab({id:blank.id,windowId:1},source.id,position);
+        assert.deepEqual(moves,index===null ? [] : [[[blank.id],index]]);
+        assert.deepEqual(groups,index===null || groupId===-1 ? [] : [{groupId,tabIds:[blank.id]}]);
+    }
+});
+
+test('sorting keeps each New Tab at its group or window end, or next to its source', () => {
+    const a=tab(1,'https://a.com/','A',{groupId:7}), b=tab(2,'https://b.com/','B',{groupId:7});
+    const grouped=tab(3,'chrome://newtab/','',{groupId:7}), blank=tab(4,'chrome://newtab/');
+    const c=tab(5,'https://c.com/','C'), d=tab(6,'https://d.com/','D');
+    const data=state([a,grouped,b,c,blank,d],[{id:7}]);
+    for (const sortBy of ['url','title','custom']) {
+        const prefs={...defaults,sortBy};
+        assert.deepEqual(ids(plan(data,prefs)),[1,2,3,5,6,4]);
+        assert.deepEqual(ids(plan(data,{...prefs,newTabPosition:'afterCurrent'})),[1,3,2,5,4,6]);
+        assert.deepEqual(ids(plan(data,{...prefs,sortGroupedTabs:false},'group-7','sort')),[1,2,3,5,4,6]);
+    }
+});
+
 test('current-tab placement respects the pinned boundary and falls back to the opener or recent tab on a cold start', async () => {
     const blank=tab(8,'chrome://newtab/');
     const pin=tab(1,'https://p.com/','',{pinned:true});
@@ -178,9 +231,75 @@ test('all 16 combinations of group and pin inclusion, three actions and isolated
 test('leaving groups separate preserves interleaved tab slots and untitled groups', () => {
     const a=tab(1,'https://z.com/'),b=tab(2,'https://m.com/','',{groupId:5}),c=tab(3,'https://a.com/');
     const data=state([a,b,c],[{id:5}]);
-    assert.deepEqual(ids(plan(data,{...defaults,sortGroupedTabs:false})),[3,2,1]);
-    assert.deepEqual(ids(plan(data,{...defaults,sortGroupsByName:false})),[3,2,1]);
+    assert.deepEqual(ids(plan(data,{...defaults,sortGroupedTabs:false,groupPosition:'keep'})),[3,2,1]);
+    assert.deepEqual(ids(plan(data,{...defaults,groupPosition:'keep'})),[3,2,1]);
     assert.deepEqual(ids(plan(data,defaults)),[2,3,1]);
+});
+
+test('whole-group placement is independent from sorting tabs inside groups', () => {
+    const a=tab(1,'https://z.com/','Z',{groupId:5}), b=tab(2,'https://a.com/','A',{groupId:5});
+    const loose=tab(3,'https://m.com/','M'), other=tab(4,'https://b.com/','B',{groupId:7});
+    const data=state([a,b,loose,other],[{id:5,title:'Zeta'},{id:7,title:'Alpha'}]);
+    const base={...defaults,sortBy:'title',groupPosition:'start',groupSortBy:'title'};
+    assert.deepEqual(ids(plan(data,{...base,sortGroupedTabs:true})),[4,2,1,3]);
+    assert.deepEqual(ids(plan(data,{...base,sortGroupedTabs:false})),[4,1,2,3]);
+    assert.deepEqual(ids(plan(data,{...base,sortGroupedTabs:false,groupPosition:'keep'})),[1,2,3,4]);
+    assert.deepEqual(ids(plan(data,{...base,sortGroupedTabs:false,groupPosition:'end'})),[3,4,1,2]);
+    assert.deepEqual(ids(plan(data,{...base,sortGroupedTabs:false,groupPosition:'end',groupSortBy:'creation',
+        groupCreationOrder:'desc'})),[3,1,2,4]);
+});
+
+test('group position migrates the old switch, validates synced options and respects explicit choices',async () => {
+    for (const [stored,position,order,direction='asc'] of [
+        [{},'start','title'],
+        [{sortGroupsByName:true},'start','title'],
+        [{sortGroupsByName:false},'keep','title'],
+        [{sortGroupsByName:false,groupPosition:'end',groupSortBy:'creation'},'end','creation'],
+        [{groupSortBy:'creation',groupCreationOrder:'desc'},'start','creation','desc'],
+        [{groupPosition:'other',groupSortBy:'unknown',groupCreationOrder:'invalid'},'start','title']
+    ]) {
+        globalThis.chrome={storage:{sync:{get:async d=>({...d,...stored})}}};
+        const prefs=await readPreferences();
+        assert.equal(prefs.groupPosition,position);
+        assert.equal(prefs.groupSortBy,order);
+        assert.equal(prefs.groupCreationOrder,direction);
+    }
+});
+
+test('group ordering is stable for ties, unknown creation times and groups from other windows', () => {
+    const tabs=[tab(1,'https://p.com/','',{pinned:true}),tab(2,'https://a.com/'),
+        tab(3,'https://b.com/','',{groupId:4}),tab(4,'https://c.com/','',{groupId:3}),
+        tab(5,'https://d.com/'),tab(6,'https://e.com/','',{groupId:8}),
+        tab(7,'https://f.com/','',{groupId:9}),tab(8,'chrome://newtab/')];
+    const data=state(tabs,[{id:4,title:'B'},{id:3,title:'A'},{id:8,title:'A'},{id:9,title:'C'}]);
+    data.groupOrder=[9,29,4];
+    for (const [groupPosition,groupSortBy,expected,groupCreationOrder='asc'] of [
+        ['keep','creation',[1,2,3,4,5,6,7,8]],
+        ['start','creation',[1,4,6,7,3,2,5,8]],
+        ['end','creation',[1,2,5,8,4,6,7,3]],
+        ['start','creation',[1,3,7,4,6,2,5,8],'desc'],
+        ['end','creation',[1,2,5,8,3,7,4,6],'desc'],
+        ['keep','creation',[1,2,3,4,5,6,7,8],'desc'],
+        ['start','title',[1,4,6,3,7,2,5,8]],
+        ['end','title',[1,2,5,8,4,6,3,7],'desc']
+    ]) {
+        const prefs={...defaults,groupPosition,groupSortBy,groupCreationOrder};
+        assert.deepEqual(ids(plan(data,prefs)),expected);
+        assert.deepEqual(ids(plan(data,prefs,'window','sort')),expected);
+        assert.deepEqual(ids(plan(data,prefs,'window','dedupe')),tabs.map(t=>t.id));
+        assert.deepEqual(ids(plan(data,{...prefs,sortGroupedTabs:false},'group-4','sort')),tabs.map(t=>t.id));
+    }
+});
+
+test('an ungrouped New Tab goes before trailing groups when they occupy the bottom', async () => {
+    const source=tab(1,'https://a.com/'), group=tab(2,'https://b.com/','',{groupId:7}), blank=tab(3,'chrome://newtab/');
+    const moves=[];
+    globalThis.chrome={tabs:{
+        async query(){return [source,group,blank];},
+        async move(ids,{index}){moves.push([ids,index]);return [blank];}
+    }};
+    await placeNewTab({id:blank.id,windowId:1},source.id,'end','end');
+    assert.deepEqual(moves,[[[blank.id],1]]);
 });
 
 test('a New Tab page can cross an excluded group without moving the group or splitting from its source', async () => {
@@ -190,7 +309,7 @@ test('a New Tab page can cross an excluded group without moving the group or spl
         ['end',[a,blank,group],[a,group,blank]],
         ['afterCurrent',[b,blank,group,a,c],[a,b,blank,group,c]]
     ]) {
-        const settings={...defaults,sortGroupedTabs:false,newTabPosition};
+        const settings={...defaults,sortGroupedTabs:false,groupPosition:'keep',newTabPosition};
         const data=state(initial), result=plan(data,settings,'window','sort');
         assert.deepEqual(result.target,expected);
         assert.deepEqual(plan(data,settings,'window','dedupe').target,initial);

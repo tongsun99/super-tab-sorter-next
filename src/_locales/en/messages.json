@@ -39,13 +39,19 @@
     "message": "Below the current tab"
   },
   "positionEndHelp": {
-    "message": "Keep Chrome’s New Tab page last in the window, outside tab groups. Sort normally once a site opens."
+    "message": "Place the new tab at the end of the current group or, if ungrouped, at the end of the window. Sort normally once a site opens."
+  },
+  "positionBeforeGroupsHelp": {
+    "message": "Place the new tab last in its group or at the end of the ungrouped tabs, before the groups. Sort normally once a site opens."
   },
   "positionAfterHelp": {
-    "message": "Keep Chrome’s New Tab page next to the tab you were viewing. Sort normally once a site opens."
+    "message": "Place the new tab immediately after the current tab, in the same group if it has one. Sort normally once a site opens."
   },
   "newTab": {
     "message": "New Tab"
+  },
+  "sourceTab": {
+    "message": "Source tab"
   },
   "sortUrl": {
     "message": "By URL"
@@ -84,7 +90,7 @@
     "message": "Interval (seconds)"
   },
   "intervalHelp": {
-    "message": "1–3600 seconds; default 300. Intervals of 60 seconds or more round up to whole minutes. Browser sleep or background suspension can delay sorting, especially below 60 seconds."
+    "message": "0.1–3600 seconds; default 0.1 seconds (100 milliseconds). Tab events trigger sorting after about 100 milliseconds; periodic background sorting starts at 1 second. Browser sleep or background suspension can delay it."
   },
   "autoSortOnTabCreate": {
     "message": "Also organize tabs when a tab opens"
@@ -284,11 +290,65 @@
   "dedupePinnedTabs": {
     "message": "Deduplicate pinned tabs with the window"
   },
-  "sortGroupsByName": {
-    "message": "Sort groups by name"
+  "groupPosition": {
+    "message": "Group position"
+  },
+  "groupKeep": {
+    "message": "Keep in place"
+  },
+  "groupStart": {
+    "message": "Top / left"
+  },
+  "groupEnd": {
+    "message": "Bottom / right"
+  },
+  "groupKeepHelp": {
+    "message": "Keep groups in their current positions among ungrouped tabs."
+  },
+  "groupStartHelp": {
+    "message": "Place groups after pinned tabs and before ungrouped tabs. Group-member sorting is controlled separately above."
+  },
+  "groupEndHelp": {
+    "message": "Place all groups after ungrouped tabs. Group-member sorting is controlled separately above."
+  },
+  "groupSortBy": {
+    "message": "Group order"
+  },
+  "groupCreated": {
+    "message": "By creation time"
+  },
+  "groupTitleHelp": {
+    "message": "Sort by group title in ascending order. Groups with the same title keep their order."
+  },
+  "groupCreatedHelp": {
+    "message": "Use the creation order saved on this device. After a browser restart, unmatched groups keep their current order."
+  },
+  "groupCreationOrder": {
+    "message": "Time order"
+  },
+  "oldestFirst": {
+    "message": "Oldest first (ascending)"
+  },
+  "newestFirst": {
+    "message": "Newest first (descending)"
+  },
+  "oldestFirstHelp": {
+    "message": "Groups with no creation record keep their relative order before newer groups."
+  },
+  "newestFirstHelp": {
+    "message": "Groups with no creation record keep their relative order after newer groups."
+  },
+  "oldestGroup": {
+    "message": "Oldest"
+  },
+  "newestGroup": {
+    "message": "Newest"
+  },
+  "groupOrderOff": {
+    "message": "Keep in place leaves the group order unchanged."
   },
   "groupSortHelp": {
-    "message": "Applies when grouped tabs are sorted with the window."
+    "message": "Keep the current order inside each group. This does not affect group placement."
   },
   "allIncluded": {
     "message": "All actions follow the window. Custom cleanup only shows the window row."

@@ -18,6 +18,11 @@ full-page settings, independent appearance controls and saved-rule detection.
 cleanup, consistent action labels in English and Chinese.
 2026-12-14 (1.1.0): configurable Chrome New Tab page placement at the end
 of the window or after the current tab, with a live settings preview.
+2026-12-20 (1.2.0): independent group placement and member sorting, title and
+creation ordering, locally persisted group creation metadata, group-aware
+automatic cleanup, and a 100 ms event debounce default.
+2026-12-19: group-aware New Tab placement, configurable tab group positions
+and ordering by title or creation sequence within a browser session.
 Copyright (c) 2026 tongsun99, for these modifications. Licensed under GPL-3.0.
 
 This is an independent derivative, not an official release by Peter White.

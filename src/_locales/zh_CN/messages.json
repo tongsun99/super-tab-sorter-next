@@ -39,13 +39,19 @@
     "message": "当前标签页下方"
   },
   "positionEndHelp": {
-    "message": "新标签页放在窗口末尾，自动移出标签组。打开网站后正常排序。"
+    "message": "当前页在标签组内时，新标签页放在组尾，否则放在窗口末尾。打开网站后正常排序。"
+  },
+  "positionBeforeGroupsHelp": {
+    "message": "当前页在标签组内时，新标签页放在组尾，否则放在未分组区域末尾、标签组之前。打开网站后正常排序。"
   },
   "positionAfterHelp": {
-    "message": "新标签页紧跟刚才浏览的页面。打开网站后正常排序。"
+    "message": "新标签页紧跟当前页。当前页在标签组内时，新标签页也留在该组。打开网站后正常排序。"
   },
   "newTab": {
     "message": "新标签页"
+  },
+  "sourceTab": {
+    "message": "来源页"
   },
   "sortUrl": {
     "message": "按网址"
@@ -84,7 +90,7 @@
     "message": "间隔（秒）"
   },
   "intervalHelp": {
-    "message": "1～3600 秒，默认 300 秒。60 秒及以上向上取整到整分钟；浏览器休眠或暂停后台时可能延迟，尤其是小于 60 秒的间隔。"
+    "message": "0.1～3600 秒，默认 0.1 秒（100 毫秒）。标签事件会在约 100 毫秒内整理；1 秒以上才启用周期性后台整理。浏览器休眠或暂停后台时可能延迟。"
   },
   "autoSortOnTabCreate": {
     "message": "新建标签页时也整理"
@@ -284,11 +290,65 @@
   "dedupePinnedTabs": {
     "message": "固定标签页随窗口去重"
   },
-  "sortGroupsByName": {
-    "message": "按组名排列标签组"
+  "groupPosition": {
+    "message": "标签组位置"
+  },
+  "groupKeep": {
+    "message": "保持原位"
+  },
+  "groupStart": {
+    "message": "最上方／最左侧"
+  },
+  "groupEnd": {
+    "message": "最下方／最右侧"
+  },
+  "groupKeepHelp": {
+    "message": "保留标签组和未分组标签页的相对位置。"
+  },
+  "groupStartHelp": {
+    "message": "标签组排在固定页之后、未分组标签页之前。组内标签页是否排序由上方开关单独控制。"
+  },
+  "groupEndHelp": {
+    "message": "所有标签组排在未分组标签页之后。组内标签页是否排序由上方开关单独控制。"
+  },
+  "groupSortBy": {
+    "message": "组间排序"
+  },
+  "groupCreated": {
+    "message": "按创建时间"
+  },
+  "groupTitleHelp": {
+    "message": "按标签组标题升序排列，同名组保持原顺序。"
+  },
+  "groupCreatedHelp": {
+    "message": "按本机记录的创建顺序排列，重启浏览器后会尽量恢复。无法唯一识别的组保持原顺序。"
+  },
+  "groupCreationOrder": {
+    "message": "时间顺序"
+  },
+  "oldestFirst": {
+    "message": "升序（最早在前）"
+  },
+  "newestFirst": {
+    "message": "降序（最新在前）"
+  },
+  "oldestFirstHelp": {
+    "message": "没有创建记录的旧组保持原顺序，排在新组之前。"
+  },
+  "newestFirstHelp": {
+    "message": "没有创建记录的旧组保持原顺序，排在新组之后。"
+  },
+  "oldestGroup": {
+    "message": "最早创建"
+  },
+  "newestGroup": {
+    "message": "最新创建"
+  },
+  "groupOrderOff": {
+    "message": "选择「保持原位」时，标签组顺序不变。"
   },
   "groupSortHelp": {
-    "message": "仅在组内标签页随窗口排序时生效。"
+    "message": "保持组内标签页的原有顺序，不影响标签组整体排列。"
   },
   "allIncluded": {
     "message": "所有操作都随窗口执行，「自定义整理」只显示当前窗口。"

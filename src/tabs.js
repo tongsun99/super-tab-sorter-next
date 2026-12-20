@@ -42,27 +42,33 @@ function previousTab(tabs, created, previousId) {
     return active || opener || recent;
 }
 
-export async function placeNewTab({id, windowId}, previousId, position) {
+export async function placeNewTab({id, windowId}, previousId, position, groupPosition = 'keep') {
     // Recheck the originating window after creation. The tab might already
     // have navigated, been pinned, joined a group or moved to another window.
     const tabs = await readTabs(windowId);
     const tab = tabs.find(item => item.id === id);
     if (!tab || !isNewTab(tab)) return;
-    const source = position === 'afterCurrent' && previousTab(tabs, tab, previousId);
-    let index = tabs.length - 1, groupId = -1;
-    if (source) {
+    const source = previousTab(tabs, tab, previousId);
+    let groupId = tab.groupId, last;
+    if (position === 'afterCurrent' && source) {
         // An ordinary tab cannot split the pinned area or a split view.
-        let last = source.index;
+        last = source.index;
+        groupId = source.groupId;
         if (source.pinned) {
             while (tabs[last + 1]?.pinned) last++;
-        } else {
-            groupId = source.groupId;
-            if (source.splitViewId >= 0) {
-                while (tabs[last + 1]?.splitViewId === source.splitViewId) last++;
-            }
+        } else if (source.splitViewId >= 0) {
+            while (tabs[last + 1]?.splitViewId === source.splitViewId) last++;
         }
-        index = last + (tab.index < last ? 0 : 1);
+    } else {
+        // A group can create its own tab. Otherwise inherit the source group
+        // even when Chrome initially put the new tab outside it.
+        if (groupId === -1 && source) groupId = source.groupId;
+        if (groupId !== -1) last = tabs.findLastIndex(t => t.groupId === groupId);
+        else if (groupPosition === 'end') last = tabs.findLastIndex(t => t.id !== id && t.groupId === -1);
+        else last = tabs.length - 1;
     }
+    // Moving a tab from before the boundary shifts the boundary one slot left.
+    const index = tab.index <= last ? last : last + 1;
     if (index === tab.index && tab.groupId === groupId) return;
     await moveBlock([{...tab, groupId}], index);
 }
@@ -103,7 +109,7 @@ async function orderLooseSlots(current, target, slots) {
 
 export async function applyPlan(snapshot, result) {
     const {windowId} = snapshot;
-    const {removed, byName} = result;
+    const {removed, groupPosition} = result;
     const target = result.slots || result.target;
     const current = snapshot.tabs.filter(tab => !removed.has(tab.id));
     if (removed.size) {
@@ -112,18 +118,21 @@ export async function applyPlan(snapshot, result) {
         if (!sameLayout(fresh, current)) throw new Error('Tabs changed during removal');
     }
     if (sameLayout(current, result.target)) return;
-    if (byName) {
-        // Place whole groups first. Never dissolve a group to sort its members.
-        let offset = current.filter(tab => tab.pinned).length;
-        for (const batch of result.batches) {
-            if (!batch.group) continue;
+    if (groupPosition !== 'keep') {
+        // Work inwards from the chosen edge so we never split a different group.
+        const atEnd = groupPosition === 'end';
+        let offset = atEnd ? current.length : current.filter(tab => tab.pinned).length;
+        for (const batch of atEnd ? [...result.batches].reverse() : result.batches) {
+            const id = batch.tabs[0].groupId;
+            if (id === -1) continue;
             const length = batch.tabs.filter(tab => !removed.has(tab.id)).length;
-            if (current[offset].groupId !== batch.group.id) {
-                const start = current.findIndex(tab => tab.groupId === batch.group.id);
-                await chrome.tabGroups.move(batch.group.id, {index:offset});
+            if (atEnd) offset -= length;
+            if (current[offset].groupId !== id || current[offset + length - 1].groupId !== id) {
+                const start = current.findIndex(tab => tab.groupId === id);
+                await chrome.tabGroups.move(id, {index:offset});
                 current.splice(offset, 0, ...current.splice(start, length));
             }
-            offset += length;
+            if (!atEnd) offset += length;
         }
     }
     const loose = [];

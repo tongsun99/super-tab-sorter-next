@@ -32,7 +32,8 @@ async function activate() {
         const windowId = await menu.start(prefs);
         if (custom) confirmVisible(windowId);
     } else {
-        const result = await chrome.runtime.sendMessage({type:'click_event'});
+        const windowId = (await chrome.windows.getCurrent()).id;
+        const result = await chrome.runtime.sendMessage({type:'click_event', windowId});
         if (result?.message !== 'success') throw new Error('Sorting unavailable');
         window.close();
     }

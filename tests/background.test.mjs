@@ -17,7 +17,7 @@ async function worker(t) {
         };
     };
     const manifest=JSON.parse(fs.readFileSync(new URL('../src/manifest.json',import.meta.url)));
-    const prefs={}, timers=new Map(), intervals=[], alarms=[], icons=[], items=[];
+    const prefs={}, session={}, local={}, timers=new Map(), intervals=[], alarms=[], icons=[], items=[];
     let reads=0, queries=0, alarm;
     const chrome=globalThis.chrome={
         runtime:{id:'test',onMessage:event(),onStartup:event(),onInstalled:event(),getManifest:()=>manifest,
@@ -25,12 +25,22 @@ async function worker(t) {
         contextMenus:{onClicked:event(), async removeAll(){items.length=0;},create(item,cb){items.push(item);cb();}},
         i18n:{getUILanguage:()=>'zh-CN',getMessage:key=>key},
         action:{async setIcon(value){icons.push(value);}},
-        tabs:{onCreated:event(),onActivated:event(),onUpdated:event(),onRemoved:event(),
-            async query({windowId}){queries++;assert.equal(windowId,7);return [];}},
+        tabs:{onCreated:event(),onActivated:event(),onUpdated:event(),onRemoved:event(),onMoved:event(),
+            async query(queryInfo){
+                if (queryInfo.groupId !== undefined) return [];
+                queries++; assert.equal(queryInfo.windowId,7); return [];
+            }},
+        tabGroups:{onCreated:event(),onRemoved:event(),onMoved:event(),onUpdated:event()},
         windows:{async getLastFocused(){return {id:7};}},
         storage:{sync:{
             async get(initial){reads++;return {...initial,...prefs};},
             async set(settings){Object.assign(prefs,settings);}
+        },session:{
+            async get(initial){return {...initial,...session};},
+            async set(values){Object.assign(session,values);}
+        },local:{
+            async get(initial){return {...initial,...local};},
+            async set(values){Object.assign(local,values);}
         },onChanged:event()},
         alarms:{onAlarm:event(),async get(){return alarm;},async clear(){alarm=null;},
             async create(name,settings){alarms.push(settings.periodInMinutes);alarm=settings;}}
@@ -50,8 +60,35 @@ async function worker(t) {
         chrome.storage.onChanged.emit(settings,'sync');
         await tick();
     };
-    return {chrome,configure,prefs,icons,timers,intervals,alarms,items,reads:()=>reads,queries:()=>queries};
+    return {chrome,configure,prefs,session,local,icons,timers,intervals,alarms,items,reads:()=>reads,queries:()=>queries};
 }
+
+test('group creation order survives worker sleep, rapid events and removals without syncing group data',async t=>{
+    const {chrome,session,prefs}=await worker(t);
+    session.groupOrder=[82];
+    for (const id of [93,4,15,93]) chrome.tabGroups.onCreated.emit({id,title:'Private',windowId:7});
+    chrome.tabGroups.onRemoved.emit({id:4});
+    await tick();
+    assert.deepEqual(session,{groupOrder:[82,93,15]});
+    assert.deepEqual(prefs,{});
+});
+
+test('persistent group records keep duplicate groups distinct and add aliases after a rename',async t=>{
+    const {chrome,local}=await worker(t);
+    chrome.tabs.query=async queryInfo => queryInfo.groupId === undefined ? [] : [
+        {id:queryInfo.groupId * 10, groupId:queryInfo.groupId, url:'https://example.org/shared', title:'Shared'}
+    ];
+    chrome.tabGroups.onCreated.emit({id:9,title:'Work',color:'blue',windowId:7});
+    chrome.tabGroups.onCreated.emit({id:10,title:'Work',color:'blue',windowId:7});
+    await tick(); await tick();
+    const records=local.persistentGroupRecords;
+    assert.equal(records.length,2);
+    assert.notEqual(records[0].id,records[1].id);
+    chrome.tabGroups.onUpdated.emit({id:9,title:'Renamed',color:'blue',windowId:7});
+    await tick(); await tick();
+    assert.equal(local.persistentGroupRecords.length,2);
+    assert.ok(local.persistentGroupRecords.some(record=>record.aliases.length>1));
+});
 
 test('icon-only context menu is ordered, idempotent and follows saved language',async t=>{
     const {chrome,items,configure}=await worker(t);
@@ -93,7 +130,7 @@ test('default cleanup uses saved rules in the clicked window for either left-cli
             ['title',false,true,[1,3,2]],['title',true,false,[3,2]]
         ]) {
             await configure({toolbarAction,sortBy,dedupeTabs,autoSortEnabled,newUpdate:true,
-                sortGroupedTabs:false,dedupeGroupedTabs:false,sortPinnedTabs:false,dedupePinnedTabs:false});
+                sortGroupedTabs:false,groupPosition:'keep',dedupeGroupedTabs:false,sortPinnedTabs:false,dedupePinnedTabs:false});
             tabs=[4,5,1,3,2,6,7];
             const saved=structuredClone(prefs);
             await click('default');
@@ -229,9 +266,9 @@ test('toolbar icon refreshes on worker startup and updates, preserving preferenc
     }
 });
 
-test('second intervals, minute rounding, and unchanged alarm deadlines',async t=>{
+test('subsecond intervals, minute rounding, and unchanged alarm deadlines',async t=>{
     const {configure,intervals,alarms}=await worker(t);
-    for (const seconds of [5,59,60,61,3600]) await configure({autoSortEnabled:true,autoSortIntervalSeconds:seconds});
+    for (const seconds of [0.1,5,59,60,61,3600]) await configure({autoSortEnabled:true,autoSortIntervalSeconds:seconds});
     await configure({language:'zh_CN'});
     assert.deepEqual(intervals,[5000,59000]);
     assert.deepEqual(alarms,[1,2,60]);
@@ -297,7 +334,7 @@ test('URL updates and close events respect individual switches, batching a burst
     for(let n=0;n<1000;n++) update(n,{url:'https://example.com/'+n});
     await tick();
     assert.equal(reads(),baseline);
-    assert.deepEqual([...timers.values()],[1000]);
+    assert.deepEqual([...timers.values()],[100]);
     const [fn]=timers.keys();
     fn();
     chrome.alarms.onAlarm.emit({name:'autoSortTimer'});
@@ -308,6 +345,49 @@ test('URL updates and close events respect individual switches, batching a burst
     await tick();
     assert.equal(timers.size,1);
     await configure({autoSortEnabled:false});
+    assert.equal(timers.size,0);
+});
+
+test('direct action uses the popup window instead of the last-focused window',async t=>{
+    const {chrome,configure}=await worker(t);
+    await configure({sortBy:'title',autoSortEnabled:false,groupPosition:'start',sortGroupedTabs:true});
+    let tabs=[
+        {id:1,index:0,windowId:19,groupId:-1,url:'https://example.org/z',title:'Z'},
+        {id:2,index:1,windowId:19,groupId:-1,url:'https://example.org/a',title:'A'}
+    ];
+    chrome.tabs.query=async ({windowId})=>{
+        assert.equal(windowId,19);
+        return tabs.map(tab=>({...tab}));
+    };
+    chrome.tabs.move=async (ids,{index})=>{
+        const moved=tabs.filter(tab=>ids.includes(tab.id));
+        tabs=tabs.filter(tab=>!ids.includes(tab.id));
+        tabs.splice(index,0,...moved);
+        tabs.forEach((tab,i)=>tab.index=i);
+        return moved;
+    };
+    const result=await new Promise(resolve=>chrome.runtime.onMessage.emit(
+        {type:'click_event',windowId:19},{id:'test'},resolve));
+    assert.equal(result.message,'success');
+    assert.deepEqual(tabs.map(tab=>tab.id),[2,1]);
+});
+
+test('tab and group changes trigger automatic sorting with the short debounce',async t=>{
+    const {chrome,configure,timers}=await worker(t);
+    await configure({autoSortEnabled:true,autoSortOnTabCreate:true,autoSortOnTabClose:true});
+    chrome.tabGroups.onUpdated.emit({id:9,windowId:7});
+    await tick();
+    assert.deepEqual([...timers.values()],[100]);
+    timers.clear();
+    chrome.tabGroups.onRemoved.emit({id:9,windowId:7});
+    await tick();
+    assert.deepEqual([...timers.values()],[100]);
+    timers.clear();
+    await configure({autoSortOnTabCreate:false,autoSortOnTabClose:false});
+    chrome.tabs.onMoved.emit({windowId:7});
+    chrome.tabGroups.onUpdated.emit({id:9,windowId:7});
+    chrome.tabGroups.onRemoved.emit({id:9,windowId:7});
+    await tick();
     assert.equal(timers.size,0);
 });
 

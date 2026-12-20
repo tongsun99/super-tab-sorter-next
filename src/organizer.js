@@ -16,6 +16,11 @@ export function withWindow(key, settings, operation) {
     return settings[operation + suffix];
 }
 
+export function groupPositionFor(settings, scope = 'window', action = 'sort') {
+    return scope === 'window' && action !== 'dedupe'
+        ? settings.groupPosition : 'keep';
+}
+
 export function actionsFor(scope, settings) {
     const isWindow = scope === 'window';
     return {
@@ -186,6 +191,23 @@ function duplicates(pages, rules) {
     return matches;
 }
 
+function orderBatches(batches, {groupPosition, groupSortBy, groupCreationOrder}, groupOrder = []) {
+    const rank = batch => {
+        if (batch.key === 'pinned') return 0;
+        if (batch.key === 'loose') return groupPosition === 'end' ? 1 : 3;
+        return 2;
+    };
+    let compare = (a, b) => (a.group?.title || '').localeCompare(b.group?.title || '');
+    if (groupSortBy === 'creation') {
+        // Untracked groups count as older, retaining their relative order in either direction.
+        const creation = new Map(groupOrder.map((id, i) => [id, i]));
+        const order = batch => creation.get(batch.tabs[0].groupId) ?? -1;
+        const direction = groupCreationOrder === 'desc' ? -1 : 1;
+        compare = (a, b) => direction * (order(a) - order(b));
+    }
+    batches.sort((a, b) => rank(a) - rank(b) || compare(a, b));
+}
+
 // A window action includes ungrouped tabs and only the opted-in operations.
 // Explicit pinned/group actions are the complementary set, per operation.
 export function plan(snapshot, settings, scope = 'window', action = 'both') {
@@ -224,14 +246,11 @@ export function plan(snapshot, settings, scope = 'window', action = 'both') {
         return {...batch, sort, dedupe, matches, ordered};
     });
     if (action === 'inspect') return {batches, removed, pairs, total, sortCount, dedupeCount};
-    const byName = isWindow && action !== 'dedupe' && settings.sortGroupedTabs && settings.sortGroupsByName;
-    if (byName) {
-        const rank = b => b.key === 'pinned' ? 0 : b.key === 'loose' ? 2 : 1;
-        batches.sort((a, b) => rank(a) - rank(b) || (a.group?.title || '').localeCompare(b.group?.title || ''));
-    }
+    const groupPosition = groupPositionFor(settings, scope, action);
     const survivors = list => list.filter(tab => !removed.has(tab.id));
     let target;
-    if (byName) {
+    if (groupPosition !== 'keep') {
+        orderBatches(batches, settings, snapshot.groupOrder);
         target = batches.flatMap(b => survivors(b.ordered));
     } else if (!sortCount) {
         target = survivors(snapshot.tabs);
@@ -240,8 +259,8 @@ export function plan(snapshot, settings, scope = 'window', action = 'both') {
         const queues = new Map(batches.map(b => [b.key, survivors(b.ordered).values()]));
         target = survivors(snapshot.tabs).map(tab => queues.get(scopeOf(tab)).next().value);
     }
-    const result = {batches, target, removed, pairs, total, sortCount, dedupeCount, byName};
-    if (looseNewTab && batches.length > 1 && (!byName || settings.newTabPosition === 'afterCurrent')) {
+    const result = {batches, target, removed, pairs, total, sortCount, dedupeCount, groupPosition};
+    if (looseNewTab && batches.length > 1 && (groupPosition === 'keep' || settings.newTabPosition === 'afterCurrent')) {
         alignNewTabs(result, settings.newTabPosition);
     }
     return result;

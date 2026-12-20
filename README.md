@@ -30,20 +30,32 @@
 
 在「排序规则」中设置 Chrome 自带的新标签页位置。即使关闭自动整理，打开新标签页时也会生效。
 
-- **最下方**（默认）将新页放到当前窗口末尾。如果新页建在标签组中，仅将新页移出组。
+- **最下方**（默认）在标签组内新建时，将新页放在该组末尾。当前页未分组时，将新页放在窗口末尾。如果标签组统一靠后，未分组的新页放在标签组之前的未分组区域末尾。
 - **当前标签页下方** 将新页放到刚才浏览的页面后面。当前页在标签组内时，新页跟随该组。当前页已固定时，新页放在固定页区域之后。
 
-使用横向标签栏时，这两个位置对应最右侧和当前标签页右侧。新标签页打开网站后，会按原有排序规则参与整理。通过链接直接打开的网站沿用原有规则。
+使用横向标签栏时，这两个位置对应标签组或窗口的最右侧，以及当前标签页右侧。新标签页打开网站后，会按原有排序规则参与整理。通过链接直接打开的网站沿用原有规则。
+
+### 标签组位置和顺序
+
+在「标签组与固定页」中可以分别设置组内标签页排序和整个标签组的位置。固定页始终在最前面。
+
+- **保持原位** 保留标签组与未分组标签页的相对位置，组间排序停用。组内标签页仍可按上方开关单独排序。
+- **最上方／最左侧**（默认）把标签组放在未分组标签页之前。
+- **最下方／最右侧** 把标签组放在未分组标签页之后。
+
+组间默认按标题升序排列。选择「按创建时间」后，可选「升序（最早在前）」（默认）或「降序（最新在前）」。想让最新创建的组排在顶部，选择「最上方／最左侧」和「降序（最新在前）」。
+
+扩展会在本机记录标签页组的创建顺序，浏览器重启后尽量恢复。无法唯一识别的旧组保持当前顺序。组内页面仍使用「排序规则」中的设置。仅去重或单独整理某个组时，其他组不会移动。
 
 ### 自定义整理
 
 - 「排序」保留所有页面。「去重」仅关闭较早打开的副本，保留其余页面的原顺序。「都做」同时执行两项操作。
-- 在「标签组与固定页」中分别设置哪些操作随窗口执行。关闭某项后，就能在面板中对单个标签组或固定页单独执行该项。标签组按名称排列可独立关闭。
+- 在「标签组与固定页」中分别设置哪些操作随窗口执行。关闭某项后，就能在面板中对单个标签组或固定页单独执行该项。
 - 点击重复数量可查看将关闭和保留的页面。每个区域独立保留标签 ID 最大的页面，包括当前页较旧时。仅在实际网址相同或命中已保存的去重规则时关闭副本。
 - 灰勾表示自动整理负责该项。绿勾表示面板中的手动操作已成功。临时排序方式只作用于本次操作。
 - 设置页的实时预览仅使用本地示例，保存设置不会立即整理真实页面。
 
-自动整理默认关闭。间隔为 1～3600 秒，60 秒及以上向上取整到整分钟。后台休眠可能造成延迟。不同标签组、未分组区域和固定页区域各自去重。
+自动整理默认关闭。间隔设置为 0.1～3600 秒，默认 0.1 秒（100 毫秒）用于事件防抖，周期性后台整理从 1 秒开始启用。新建、移动、改名或关闭标签页组和标签页时，会在约 100 毫秒后批量整理。后台休眠可能造成延迟。不同标签组、未分组区域和固定页区域各自去重。
 
 **正则去重：** 在「去重规则」中选择「正则表达式」。如需按默认配置整理或自动整理时也去重，开启对应开关。点击“添加 B 站首页示例”，保存后即可将 `https://www.bilibili.com/` 与 `https://www.bilibili.com/?spm_id_from=333.1007.0.0` 视为重复。视频页和其他参数不受这条示例规则影响。
 
@@ -81,15 +93,27 @@ Appearance and language are independent. Select **System**, **Light** or **Dark*
 
 Choose where Chrome’s New Tab page opens under **Sorting → New tab position**. This works even when automatic cleanup is off.
 
-- **At the bottom** (default) places the new tab last in its window. If created inside a group, only the new tab leaves the group.
+- **At the bottom** (default) places the new tab at the end of the current group. If the current tab is ungrouped, the new tab goes to the end of the window, or just before the groups when groups are set to **Bottom / right**.
 - **Below the current tab** places the new tab after the tab you were viewing, within the same group where applicable. If the current tab is pinned, the new tab follows the pinned area.
 
-With horizontal tabs, these positions correspond to the far right and immediately to the right of the current tab. Once you navigate to a site, regular sorting rules apply. Tabs opened directly to websites keep their usual sorting behavior.
+With horizontal tabs, these positions correspond to the right edge of the group or window and immediately to the right of the current tab. Once you navigate to a site, regular sorting rules apply. Tabs opened directly to websites keep their usual sorting behavior.
+
+### Group position and order
+
+In **Groups & pins**, group-member sorting and whole-group placement are separate settings. Pinned tabs always come first.
+
+- **Keep in place** leaves groups among ungrouped tabs in their current positions. Group-member sorting can still run independently.
+- **Top / left** (default) puts groups before ungrouped tabs.
+- **Bottom / right** puts groups after ungrouped tabs.
+
+Groups sort by title in ascending order by default. Choose **By creation time** to select **Oldest first (ascending)** (default) or **Newest first (descending)**. To place the newest group at the top, combine **Top / left** with **Newest first (descending)**.
+
+Group creation order is saved locally and restored on a best-effort basis after browser restarts. Groups that cannot be identified uniquely keep their current order. Tabs inside each group follow the regular sorting settings. Deduplication alone and single-group actions leave other groups in place.
 
 ### Custom cleanup
 
 - **Sort** keeps every tab. **Dedup** closes older copies without reordering the survivors. **Both** runs both operations.
-- **Groups & pins** controls which actions run with the window. Turn an action off here to offer it separately for each group or the pinned area. You can also disable group ordering by name.
+- **Groups & pins** controls which actions run with the window. Turn an action off here to offer it separately for each group or the pinned area.
 - Click a duplicate count to see the tabs to keep or close. Each scope keeps the highest tab ID even if an older copy is active.
 - A gray check marks automatic actions. A green check confirms a successful manual action. A temporary sort choice applies once.
 - Settings previews use local sample tabs. Saving preferences does not run cleanup.

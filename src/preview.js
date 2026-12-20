@@ -19,7 +19,8 @@ const sites = {
     newTab:['+', '#858991', 'chrome://newtab/']
 };
 
-function sample(showNewTab) {
+function sample(section, atEnd) {
+    const showNewTab = section === 'sorting';
     const groups = [
         {id:1, title:t('reading'), color:'purple'},
         {id:2, title:t('development'), color:'blue'},
@@ -32,34 +33,49 @@ function sample(showNewTab) {
             const url = name === 'newTab' ? path : 'https://' + path;
             tabs.push({groupId:Math.max(-1,groupId), pinned:groupId === -2, letter, color,
                 id:tabs.length + 1, title:t(name), index:tabs.length, url,
-                active:showNewTab && groupId === -1 && name === 'github', host:name === 'newTab' ? 'Chrome' : path.split('/')[0]});
+                host:name === 'newTab' ? 'Chrome' : path.split('/')[0]});
         }
     }
+    // Placement precedes sorting, even in a group excluded from window sorts.
+    function addExample(groupId, source, other) {
+        add(groupId, source);
+        tabs.at(-1).source = true;
+        if (atEnd) add(groupId, other, 'newTab');
+        else add(groupId, 'newTab', other);
+    }
     add(-2, 'mail', 'mail', 'calendar');
-    add(1, 'paper', 'paper', 'notes');
+    if (showNewTab) addExample(1, 'paper', 'notes');
+    else add(1, 'paper', 'paper', 'notes');
+    // Show a mixed layout so all three group positions have distinct previews.
+    if (section === 'groups') add(-1, 'docs', 'github', 'github');
     add(2, 'mdn', 'github', 'figma', 'github');
     add(3, 'home', 'feed');
-    if (showNewTab) add(-1, 'github', 'newTab', 'mdn');
-    else add(-1, 'docs', 'github', 'github');
-    return {tabs, batches:batchesFor(tabs, groups)};
+    if (showNewTab) addExample(-1, 'github', 'mdn');
+    else if (section !== 'groups') add(-1, 'docs', 'github', 'github');
+    return {tabs, batches:batchesFor(tabs, groups), groupOrder:[3,1,2]};
 }
 
 export function preview(prefs, section) {
     if (field('preview').hidden) return;
-    const data = sample(section === 'sorting');
     const after = field('after').getAttribute('aria-pressed') === 'true';
+    const data = sample(section, after && prefs.newTabPosition === 'end');
     const action = section === 'duplicates' ? 'dedupe' :
         section === 'groups' || (section !== 'sorting' && prefs.dedupeTabs) ? 'both' : 'sort';
     const result = plan(data, prefs, 'window', action);
     const list = document.createDocumentFragment();
     const kept = new Set(result.pairs.map(pair => pair[1]));
     const batches = after ? result.batches : data.batches;
+    const showGroupAge = section === 'groups' && prefs.groupSortBy === 'creation' && result.groupPosition !== 'keep';
     for (const batch of batches) {
         const {key, group} = batch;
         const section = element('div', 'batch');
         if (after && !batch.sort && !batch.dedupe) section.classList.add('inactive');
         const title = element('h3');
         title.append(group ? marker(group) : icon(key === 'pinned' ? 'pinned' : 'window'), group?.title || t(key));
+        if (showGroupAge && group) {
+            if (group.id === data.groupOrder[0]) title.append(element('small', '', t('oldestGroup')));
+            if (group.id === data.groupOrder.at(-1)) title.append(element('small', '', t('newestGroup')));
+        }
         const items = element('div');
         for (const tab of after ? batch.ordered : batch.tabs) {
             const row = element('div', 'sample');
@@ -71,7 +87,7 @@ export function preview(prefs, section) {
             if (after && result.removed.has(tab.id)) {
                 row.classList.add('removed');
                 row.append(element('small','error',t('close')));
-            } else if (tab.active) row.append(element('small','',t('activeTab')));
+            } else if (tab.source) row.append(element('small','',t('sourceTab')));
             else if (after && kept.has(tab.id)) row.append(element('small','good',t('keep')));
             else row.append(element('small','host', tab.host));
             items.append(row);

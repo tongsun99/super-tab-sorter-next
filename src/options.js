@@ -90,10 +90,20 @@ function update(message) {
     save.disabled = field('cancel').disabled = saving || !dirty;
     showStatus(message || (dirty ? 'dirty' : 'synced'));
     field('custom-options').disabled = field('custom-options').hidden = prefs.sortBy !== 'custom';
-    field('position-help').textContent = t(prefs.newTabPosition === 'end' ? 'positionEndHelp' : 'positionAfterHelp');
+    const groupsLast = prefs.sortGroupedTabs && prefs.groupPosition === 'end';
+    field('position-help').textContent = t(prefs.newTabPosition === 'afterCurrent' ? 'positionAfterHelp'
+        : groupsLast ? 'positionBeforeGroupsHelp' : 'positionEndHelp');
     field('regex-options').disabled = field('regex-options').hidden = prefs.dedupeMode !== 'regex';
     field('auto-options').disabled = !prefs.autoSortEnabled;
-    field('sortGroupsByName').disabled = !prefs.sortGroupedTabs;
+    field('groupPosition').disabled = false;
+    field('groupSortBy').disabled = prefs.groupPosition === 'keep';
+    const showOrder = !field('groupSortBy').disabled && prefs.groupSortBy === 'creation';
+    field('creation-order-field').hidden = field('groupCreationOrder').disabled = !showOrder;
+    field('creation-order-help').textContent = t(prefs.groupCreationOrder === 'desc' ? 'newestFirstHelp' : 'oldestFirstHelp');
+    const positionHelp = {keep:'groupKeepHelp', start:'groupStartHelp', end:'groupEndHelp'};
+    field('group-position-help').textContent = t(positionHelp[prefs.groupPosition]);
+    field('group-sort-help').textContent = t(prefs.groupPosition === 'keep' ? 'groupOrderOff'
+        : prefs.groupSortBy === 'creation' ? 'groupCreatedHelp' : 'groupTitleHelp');
     field('tabSuspenderExtensionId').disabled = prefs.groupSuspendedTabs;
     field('auto-state').textContent = t(prefs.dedupeTabs ? 'autoBoth' : 'autoSortOnly');
     field('scope-hint').textContent = t(
@@ -212,8 +222,8 @@ form.addEventListener('submit', async event => {
     if (!saved || saving || !form.reportValidity()) return;
     const settings = values();
     // An off timer should retain its last valid value even if edited first.
-    if (!settings.autoSortEnabled && (!Number.isInteger(settings.autoSortIntervalSeconds) ||
-        settings.autoSortIntervalSeconds < 1 || settings.autoSortIntervalSeconds > 3600)) {
+    if (!settings.autoSortEnabled && (!Number.isFinite(settings.autoSortIntervalSeconds) ||
+        settings.autoSortIntervalSeconds < 0.1 || settings.autoSortIntervalSeconds > 3600)) {
         settings.autoSortIntervalSeconds = saved.autoSortIntervalSeconds;
         field('autoSortIntervalSeconds').value = settings.autoSortIntervalSeconds;
     }
@@ -221,7 +231,7 @@ form.addEventListener('submit', async event => {
     form.inert = true;
     try {
         await languageRequest;
-        await chrome.storage.sync.set(settings);
+        await chrome.storage.sync.set({...settings, autoSortIntervalDefaultUpdated:true});
         saved = settings;
         saving = false;
         update('saved');

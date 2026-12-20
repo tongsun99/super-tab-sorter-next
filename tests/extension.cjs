@@ -25,7 +25,8 @@ async function until(page, predicate, argument) {
 
 async function checkNewTabPositions(page, origin) {
     const fixture=await page.evaluate(async origin=>{
-        await chrome.storage.sync.set({newTabPosition:'end',autoSortEnabled:false,sortBy:'title',dedupeTabs:false});
+        await chrome.storage.sync.set({newTabPosition:'end',autoSortEnabled:false,sortBy:'title',
+            dedupeTabs:false,groupPosition:'keep'});
         const win=await chrome.windows.create({url:origin+'/?title=C',focused:true});
         const windowId=win.id, c=win.tabs[0].id;
         const add=async title=>(await chrome.tabs.create({windowId,active:false,url:origin+'/?title='+title})).id;
@@ -36,28 +37,40 @@ async function checkNewTabPositions(page, origin) {
     const {windowId,a,b,c,group}=fixture;
     const layout=()=>page.evaluate(async windowId=>(await chrome.tabs.query({windowId})).map(t=>t.id),windowId);
     await until(page,async windowId=>(await chrome.tabs.query({windowId})).every(t=>t.status==='complete'),windowId);
-    // Create a real Chrome New Tab between two grouped tabs with automation off.
-    const first=await page.evaluate(async ({windowId,group})=>{
+    // Creating a tab explicitly in a group takes precedence over a loose source.
+    const first=await page.evaluate(async ({windowId,group,b})=>{
+        await chrome.tabs.update(b,{active:true});
         const t=await chrome.tabs.create({windowId,index:1,active:true});
         if(t.groupId!==group)await chrome.tabs.group({groupId:group,tabIds:t.id});
         return t.id;
     },fixture);
-    await until(page,async id=>{
+    const atGroupEnd=async ({id,group})=>{
         const t=await chrome.tabs.get(id);
-        return t.active && t.index===3 && t.groupId===-1;
-    },first);
-    assert.deepEqual(await layout(),[c,a,b,first]);
-    const next=await page.evaluate(async ({windowId,c,first})=>{
+        return t.active && t.index===2 && t.groupId===group;
+    };
+    await until(page,atGroupEnd,{id:first,group});
+    assert.deepEqual(await layout(),[c,a,first,b]);
+    // Chrome may also open a loose tab at the far end from a grouped source.
+    const inherited=await page.evaluate(async ({windowId,c,first})=>{
         await chrome.tabs.remove(first);
-        await chrome.storage.sync.set({newTabPosition:'afterCurrent'});
         await chrome.tabs.update(c,{active:true});
         return (await chrome.tabs.create({windowId,active:true})).id;
     },{...fixture,first});
+    await until(page,atGroupEnd,{id:inherited,group});
+    assert.deepEqual(await layout(),[c,a,inherited,b]);
+    await page.evaluate(()=>chrome.runtime.sendMessage({type:'click_event'}));
+    assert.deepEqual(await layout(),[a,c,inherited,b]);
+    const next=await page.evaluate(async ({windowId,a,inherited})=>{
+        await chrome.tabs.remove(inherited);
+        await chrome.storage.sync.set({newTabPosition:'afterCurrent'});
+        await chrome.tabs.update(a,{active:true});
+        return (await chrome.tabs.create({windowId,active:true})).id;
+    },{...fixture,inherited});
     await until(page,async ({next,group})=>{
         const t=await chrome.tabs.get(next);
         return t.index===1 && t.groupId===group && t.active;
     },{next,group});
-    assert.deepEqual(await layout(),[c,next,a,b]);
+    assert.deepEqual(await layout(),[a,next,c,b]);
     const blank=await page.evaluate(async ({windowId,c,a,next})=>{
         await chrome.tabs.remove(next);
         await chrome.tabs.ungroup([c,a]);
@@ -89,20 +102,33 @@ async function checkNewTabPositions(page, origin) {
     assert.deepEqual(await layout(),[a,b,last,c,blank]);
     await page.evaluate(()=>chrome.runtime.sendMessage({type:'click_event'}));
     assert.deepEqual(await layout(),[a,b,c,blank,last]);
-    const atEdge=await page.evaluate(async ({last,windowId,trailing})=>{
+    // Already at the correct index, but outside an excluded trailing group.
+    const atEdge=await page.evaluate(async ({last,windowId,c})=>{
         await chrome.tabs.remove(last);
-        const t=await chrome.tabs.create({windowId,active:true});
-        await chrome.tabs.group({groupId:trailing,tabIds:t.id});
-        return t.id;
-    },{last,windowId,trailing});
-    await until(page,async id=>(await chrome.tabs.get(id)).groupId===-1,atEdge);
+        await chrome.tabs.update(c,{active:true});
+        return (await chrome.tabs.create({windowId,active:true})).id;
+    },{last,windowId,c});
+    await until(page,async ({atEdge,trailing})=>{
+        const t=await chrome.tabs.get(atEdge);
+        return t.groupId===trailing && t.index===4;
+    },{atEdge,trailing});
     assert.deepEqual(await layout(),[a,b,c,blank,atEdge]);
-    assert.deepEqual(await page.evaluate(async groupId=>(await chrome.tabs.query({groupId})).map(t=>t.id),trailing),[c,blank]);
+    assert.deepEqual(await page.evaluate(async groupId=>(await chrome.tabs.query({groupId})).map(t=>t.id),trailing),[c,blank,atEdge]);
+    // A loose New Tab must not displace a group explicitly kept at the bottom.
+    const loose=await page.evaluate(async ({windowId,a})=>{
+        await chrome.storage.sync.set({sortGroupedTabs:true,groupPosition:'end',groupSortBy:'creation'});
+        await chrome.tabs.update(a,{active:true});
+        return (await chrome.tabs.create({windowId,active:true})).id;
+    },fixture);
+    await until(page,async id=>(await chrome.tabs.get(id)).index===2,loose);
+    await page.evaluate(()=>chrome.runtime.sendMessage({type:'click_event'}));
+    assert.deepEqual(await layout(),[a,b,loose,c,blank,atEdge]);
+    assert.equal(await page.evaluate(async id=>(await chrome.tabs.get(id)).groupId,loose),-1);
     await page.evaluate(async windowId=>{
         await chrome.storage.sync.set({autoSortEnabled:false,autoSortOnTabClose:true});
         await chrome.windows.remove(windowId);
     },windowId);
-    console.log('Native Chrome New Tab checks passed: absolute end, below the current tab, groups, automatic ordering and navigation.');
+    console.log('Native Chrome New Tab checks passed: group and window ends, below the current tab, automatic ordering and navigation.');
 }
 
 (async()=>{
@@ -272,7 +298,7 @@ async function checkNewTabPositions(page, origin) {
     const fixture2 = await page.evaluate(async origin => {
         await chrome.storage.sync.set({
             newInstall:false,newUpdate:false,toolbarAction:'menu',language:'zh_CN',
-            sortBy:'title',sortGroupedTabs:false,dedupeGroupedTabs:false,
+            sortBy:'title',sortGroupedTabs:false,groupPosition:'keep',dedupeGroupedTabs:false,
             sortPinnedTabs:false,dedupePinnedTabs:false,autoSortEnabled:true,
             autoSortOnTabCreate:false,autoSortOnTabClose:false,dedupeTabs:true,dedupeMode:'exact'
         });
@@ -380,7 +406,7 @@ async function checkNewTabPositions(page, origin) {
     await page.evaluate(async ({windowId,read,work})=>{
         await chrome.tabGroups.update(work.groupId,{title:'Z'});
         await chrome.tabGroups.update(read.groupId,{title:'A'});
-        await chrome.storage.sync.set({sortGroupedTabs:true,sortGroupsByName:true,dedupeGroupedTabs:false});
+        await chrome.storage.sync.set({sortGroupedTabs:true,groupPosition:'start',groupSortBy:'title',dedupeGroupedTabs:false});
         await chrome.windows.update(windowId,{focused:true});
     },fixture2);
     const sortResult=await page.evaluate(()=>chrome.runtime.sendMessage({type:'click_event'}));
@@ -389,6 +415,30 @@ async function checkNewTabPositions(page, origin) {
     assert.equal(now.find(t=>!t.pinned).groupId,read.groupId);
     assert.deepEqual(grouped(now,read),[read.ids[2],read.ids[0]]);
     assert.deepEqual(grouped(now,work),[work.ids[3],work.ids[4],work.ids[2],work.ids[0]]);
+    // The older group is titled Z. Moving, renaming and sorting should not reset its age.
+    const expectedPins=now.filter(t=>t.pinned);
+    const ungrouped=now.filter(t=>!t.pinned && t.groupId===-1);
+    const byAge=[...now.filter(t=>t.groupId===work.groupId),...now.filter(t=>t.groupId===read.groupId)];
+    const byTitle=now.filter(t=>t.groupId!==-1);
+    const newestFirst=[...now.filter(t=>t.groupId===read.groupId),...now.filter(t=>t.groupId===work.groupId)];
+    for (const [groupPosition,groupSortBy,expected,groupCreationOrder='asc'] of [
+        ['end','creation',[...ungrouped,...byAge]],
+        ['keep','title',[...ungrouped,...byAge]],
+        ['end','creation',[...ungrouped,...newestFirst],'desc'],
+        ['start','creation',[...byAge,...ungrouped]],
+        ['start','creation',[...newestFirst,...ungrouped],'desc'],
+        ['end','title',[...ungrouped,...byTitle],'desc'],
+        ['start','title',[...byTitle,...ungrouped],'desc']
+    ]) {
+        const reply=await page.evaluate(async prefs=>{
+            await chrome.storage.sync.set(prefs);
+            return chrome.runtime.sendMessage({type:'click_event'});
+        },{groupPosition,groupSortBy,groupCreationOrder});
+        const description=[groupPosition,groupSortBy,groupCreationOrder].join(' ');
+        assert.equal(reply.message,'success',description);
+        assert.deepEqual(await snapshot(),[...expectedPins,...expected],description);
+    }
+    assert.equal(await page.evaluate(async id=>(await chrome.tabGroups.get(id)).collapsed,work.groupId),true);
     assert.deepEqual(await page.evaluate(async f=>(await chrome.tabs.query({windowId:f.windowId})).map(t=>t.id),fixture),regexResultIds);
     console.log('Passed native manual menu, independent actions, statuses, preview, stale-closure protection, interleaved groups, pins and other-window isolation.');
     await checkNewTabPositions(page,origin);
